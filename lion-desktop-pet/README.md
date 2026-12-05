@@ -1,132 +1,111 @@
 # LionPet 🦁
 
-A native macOS desktop companion built with Swift and AppKit. LionPet is designed to live above normal windows, react to mouse interactions, move around the desktop, and express a changing personality.
+A native macOS desktop companion built with Swift and AppKit. LionPet lives above normal windows, reacts to mouse interactions, moves around the desktop and develops a personality through play and time.
 
-> **Artwork status:** Previous sprite-sheet assets have been removed from this branch so new artwork can be generated cleanly. The app is being prepared to build without artwork; a temporary native lion symbol is shown until the new PNG sheets are added.
+> **Artwork status:** New transparent sprite sheets are being generated. The app can use a temporary native lion symbol when artwork is missing. See [ANIMATION_ASSET_SPEC.md](ANIMATION_ASSET_SPEC.md) for exact image prompts, dimensions, frame order and file paths.
 
 ## Current implementation
 
-### Desktop pet foundation
-- Borderless, transparent, floating macOS character window
-- Menu-bar controls for cursor chasing, sleep, jump, reset position and quit
-- Click reaction and mouse dragging
-- Separate character state machine and animation timing components
-- Optional sprite-sheet loading with a fallback when an atlas is unavailable
-- Basic movement, jumping, falling, landing and dizzy-state handling
+### Character and animation
+- Borderless, transparent, floating desktop window
+- Separate character state machine and sprite animator
+- Idle, walk, run, jump, sleep, happy, carry, fall, dizzy and landing states
+- Independent frame timing per animation clip
+- Horizontal movement during jumps and screen-edge clamping
+- Drag-and-release fall physics
+- Optional sprite atlases with fallback behavior when an atlas is missing
 
-### Personality and emotions
-- Emotion states: calm, curious, happy, excited, pouty, sleepy, startled and dizzy
-- Affection, boredom and energy values
-- Cursor-proximity reactions
-- Petting/click reactions and grab reactions
-- Boredom-driven pouting and low-energy sleepy mood
-- Current mood exposed through the menu-bar item tooltip/menu
+### Personality and progression
+- Moods: calm, curious, happy, excited, pouty, sleepy, startled and dizzy
+- Affection, boredom, energy and happiness meters
+- Experience points and character levels
+- Petting, cursor proximity, carrying and play actions influence personality
+- Idle boredom can trigger pouting; low energy can trigger sleepiness
+- Sleeping restores energy
+- A live **Personality & Levels** dashboard is available from the menu-bar icon
 
-The emotion model is separate from the artwork. The code can track a mood even while its dedicated animation frames are not yet available. Emotion persistence across app restarts and user-configurable personality settings are not implemented yet.
+The dashboard displays current mood, level, XP progress, affection, happiness, energy and boredom. The emotion model is separate from sprite artwork, so its logic can be tested before the new animation sheets are installed. Progress is currently in-memory and resets when the app quits; persistent saves are a remaining task.
 
-## Animation artwork — regenerate from scratch
+## Animation artwork
 
-All previous sprite-sheet files and Base64 artwork copies have been removed from this feature branch. Do not restore the old sheets. Generate three new transparent PNG sprite sheets using the exact prompts, grids, frame orders and folder names in [ANIMATION_ASSET_SPEC.md](ANIMATION_ASSET_SPEC.md).
+Generate three new transparent RGBA PNG sheets:
 
-| Asset | Grid | Cell size | Full image size | Required filename |
+| Asset | Grid | Cell size | Full image size | Filename |
 |---|---:|---:|---:|---|
-| Main character | 4 columns × 6 rows | 128 × 128 px | 512 × 768 px | `spritesheet.png` |
-| Carry / fall / landing | 8 columns × 5 rows | 128 × 128 px | 1024 × 640 px | `lionpet_interaction_atlas.png` |
-| Emotions | 8 columns × 4 rows | 128 × 128 px | 1024 × 512 px | `lionpet_emotions_atlas.png` |
+| Main character | 4 × 6 | 128 × 128 px | 512 × 768 px | `spritesheet.png` |
+| Carry / fall / landing | 8 × 5 | 128 × 128 px | 1024 × 640 px | `lionpet_interaction_atlas.png` |
+| Emotions | 8 × 4 | 128 × 128 px | 1024 × 512 px | `lionpet_emotions_atlas.png` |
 
-### Exact asset locations
+Save them here:
 
 ```text
-lion-desktop-pet/
-└── Resources/
-    ├── spritesheet.png
-    └── Animations/
-        ├── lionpet_interaction_atlas.png
-        └── lionpet_emotions_atlas.png
+Resources/
+├── spritesheet.png
+└── Animations/
+    ├── lionpet_interaction_atlas.png
+    └── lionpet_emotions_atlas.png
 ```
 
-All files must be PNG images with genuine RGBA transparency. Preserve the exact dimensions, grid, row order and filenames. Do not add labels, grid lines, gutters, borders or a background. The complete generation instructions and frame-by-frame order are in [ANIMATION_ASSET_SPEC.md](ANIMATION_ASSET_SPEC.md).
+Keep exact dimensions, frame order, filenames and folders. No backgrounds, labels, grid lines, gutters or borders. Full frame-by-frame prompts are in [ANIMATION_ASSET_SPEC.md](ANIMATION_ASSET_SPEC.md).
 
 ## Requirements
 
 - macOS 13 or later
 - Xcode Command Line Tools: `xcode-select --install`
-- Swift compiler provided by the Command Line Tools
+- Swift compiler from the Command Line Tools
 
-No Python or Pillow dependency is required to build the macOS app.
+No Python or Pillow dependency is needed to build the app.
 
 ## Build and launch
 
-From the project directory:
+From this directory:
 
 ```bash
 chmod +x build_app.sh
 ./build_app.sh
 ```
 
-This creates `build/LionPet.app` and opens it.
-
-For a build without launching the app:
+This creates and opens `build/LionPet.app`. To build without launching:
 
 ```bash
 ./build_app.sh --no-open
 ```
 
-The source code is designed to tolerate missing animation sheets while artwork is being prepared. Once the new images are installed in the exact paths above, the build script bundles them into the app.
-
 ## Controls
 
-- **Click** the lion to trigger a happy/petting reaction.
-- **Drag** the lion to move it around the desktop; release invokes the fall/landing behavior.
-- Use the **🦁 menu-bar item** to toggle Chase Cursor, Sleep, Jump, Reset Position or Quit.
-- Move the pointer near the lion to trigger a curious reaction.
-
-Some visual reactions currently use fallback artwork until the new animation sheets are supplied.
+- **Click** the lion to pet it and increase affection/XP.
+- **Drag** the lion to carry it; release starts the fall/landing sequence.
+- Move the cursor near the lion to trigger curiosity.
+- Use the menu-bar lion icon for Chase Cursor, Sleep, Jump, Reset Position and Quit.
+- Choose **Personality & Levels…** from the menu to inspect mood and progression.
 
 ## Project structure
 
 ```text
-lion-desktop-pet/
-├── Sources/
-│   ├── main.swift
-│   ├── Character/
-│   │   ├── CharacterState.swift
-│   │   └── EmotionEngine.swift
-│   └── Animation/
-│       ├── AnimationClip.swift
-│       ├── SpriteAnimator.swift
-│       └── SpriteSheetLoader.swift
-├── Resources/
-│   └── Animations/
-├── Tests/
-│   ├── AnimationFoundationSmokeTests.swift
-│   └── EmotionEngineTests.swift
-├── ANIMATION_ASSET_SPEC.md
-├── build_app.sh
-└── README.md
+Sources/
+├── main.swift
+├── UI/
+│   └── PersonalityDashboard.swift
+├── Character/
+│   ├── CharacterState.swift
+│   └── EmotionEngine.swift
+└── Animation/
+    ├── AnimationClip.swift
+    ├── SpriteAnimator.swift
+    └── SpriteSheetLoader.swift
+Tests/
+├── AnimationFoundationSmokeTests.swift
+└── EmotionEngineTests.swift
 ```
 
-## Automated checks and CI
+## Automated checks
 
-GitHub Actions uses a macOS runner to:
-1. Compile and run the animation foundation smoke tests.
-2. Compile and run the emotion-engine smoke tests.
-3. Build the macOS app.
-4. Package the app as `LionPet-macOS-arm64.zip`.
-5. Upload the ZIP and SHA-256 checksum as a workflow artifact.
-
-Run the workflow from the repository's **Actions** tab or push a change to the project. A successful workflow run is required before treating the packaged app as verified.
+GitHub Actions on macOS compiles and runs the animation/state tests and emotion/progression tests, builds the app, then packages a ZIP and SHA-256 checksum as a workflow artifact.
 
 ## Remaining work
 
-- Finish and validate the new three sprite sheets.
-- Verify every frame mapping against the final artwork.
-- Improve multi-display positioning and screen-edge behavior.
-- Add user-configurable behavior settings, including chase and idle behavior.
-- Persist user preferences between launches.
-- Complete end-to-end visual and interaction testing on the target Mac.
-
-## Links
-
-- [Animation asset generation specification](ANIMATION_ASSET_SPEC.md)
-- [GitHub Actions workflow](../.github/workflows/lionpet-macos.yml)
+- Validate and integrate the final three sprite sheets.
+- Tune the animation timing and movement on the target Mac with the actual artwork.
+- Persist level, XP and personality values between launches.
+- Add configurable personality and movement settings.
+- Improve multi-monitor movement and complete end-to-end visual QA.
