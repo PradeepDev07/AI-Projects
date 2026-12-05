@@ -57,6 +57,9 @@ enum AnimationLibrary {
         case .fall:        return AnimationClip(sheet: .interactions, row: 2, frameCount: 8, framesPerSecond: 9)
         case .dizzy:       return AnimationClip(sheet: .interactions, row: 3, frameCount: 8, framesPerSecond: 7, loops: false)
         case .land:        return AnimationClip(sheet: .interactions, row: 4, frameCount: 8, framesPerSecond: 10, loops: false)
+        case .windowWalk:  return AnimationClip(row: 1, frameCount: 4, framesPerSecond: 6)
+        case .windowHop:   return AnimationClip(row: 3, frameCount: 4, framesPerSecond: 5, loops: false)
+        case .perch:       return AnimationClip(row: 0, frameCount: 4, framesPerSecond: 2.5)
         // Punctuation/attention marks are a one-time reaction, not an idle loop.
         case .curious:     return AnimationClip(sheet: .emotions, row: 0, frameCount: 8, framesPerSecond: 5, loops: false)
         case .excited:     return AnimationClip(sheet: .emotions, row: 1, frameCount: 8, framesPerSecond: 6, loops: false)
