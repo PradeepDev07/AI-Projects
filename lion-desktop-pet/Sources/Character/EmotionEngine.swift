@@ -200,12 +200,11 @@ final class EmotionEngine {
         cursorIsNearby = true
         if current == .sleepy { return }
 
-        boredom = max(0, boredom - 0.08)
-        happiness = clamp01(happiness + 0.01)
-
         refreshDailyCounters()
         if timestamp - lastCursorRewardAt >= 60,
            cursorExperienceToday < cursorExperienceDailyLimit {
+            boredom = max(0, boredom - 0.08)
+            happiness = clamp01(happiness + 0.01)
             awardExperience(1)
             cursorExperienceToday += 1
             lastCursorRewardAt = timestamp
