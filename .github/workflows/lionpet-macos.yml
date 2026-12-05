@@ -38,6 +38,11 @@ jobs:
           swiftc -O Sources/Character/EmotionEngine.swift Tests/EmotionEngineTests.swift -o /tmp/lionpet-emotion-tests
           /tmp/lionpet-emotion-tests
 
+      - name: Run sprite sheet loader regression tests
+        run: |
+          swiftc -O Sources/Animation/SpriteSheetLoader.swift Tests/SpriteSheetLoaderTests.swift -o /tmp/lionpet-sprite-loader-tests
+          /tmp/lionpet-sprite-loader-tests
+
       - name: Compile macOS app (artwork optional)
         run: |
           chmod +x build_app.sh
