@@ -48,6 +48,15 @@ struct AnimationFoundationSmokeTests {
         precondition(startled.sheet == .emotions && startled.row == 3,
                      "Startled must map to emotion row 3")
 
+
+        let runClip = AnimationLibrary.clip(for: .run)
+        precondition(runClip.row == 2 && runClip.framesPerSecond == 9,
+                     "Run animation must use its tuned four-frame cycle")
+        let jumpClip = AnimationLibrary.clip(for: .jump)
+        precondition(jumpClip.row == 3 && jumpClip.frameCount == 4,
+                     "Jump must use the dedicated jump row")
+        let sleepClip = AnimationLibrary.clip(for: .sleep)
+        precondition(sleepClip.loops, "Sleep breathing animation must loop")
         print("LionPet animation foundation, interaction and emotion atlas tests passed.")
     }
 }

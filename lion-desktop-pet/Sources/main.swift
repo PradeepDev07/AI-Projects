@@ -94,6 +94,7 @@ final class PetController: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var chaseMenuItem: NSMenuItem!
     private var moodMenuItem: NSMenuItem!
+    private var personalityDashboard: PersonalityDashboard!
     private var frames: [[CGImage]] = []
     private var interactionFrames: [[CGImage]] = []
     private var emotionFrames: [[CGImage]] = []
@@ -146,6 +147,7 @@ final class PetController: NSObject, NSApplicationDelegate {
 
         window.contentView = petView
         window.orderFrontRegardless()
+        personalityDashboard = PersonalityDashboard()
         setupMenuBar()
         transition(to: .idle, duration: 2)
 
@@ -197,6 +199,9 @@ final class PetController: NSObject, NSApplicationDelegate {
         moodMenuItem = NSMenuItem(title: "Mood: Calm", action: nil, keyEquivalent: "")
         moodMenuItem.isEnabled = false
         menu.addItem(moodMenuItem)
+        let personalityItem = NSMenuItem(title: "Personality & Levels…", action: #selector(showPersonality), keyEquivalent: "p")
+        personalityItem.target = self
+        menu.addItem(personalityItem)
         menu.addItem(.separator())
         chaseMenuItem = NSMenuItem(title: "Chase Cursor", action: #selector(toggleChase), keyEquivalent: "")
         chaseMenuItem.target = self
@@ -231,6 +236,7 @@ final class PetController: NSObject, NSApplicationDelegate {
         isDragging = true
         velocityX = 0
         velocityY = 0
+        emotionEngine.petGrabbed()
         transition(to: style == .scruff ? .scruffCarry : .bodyGrab)
     }
 
@@ -242,6 +248,7 @@ final class PetController: NSObject, NSApplicationDelegate {
         fallDistance = max(0, posY - (NSScreen.main?.visibleFrame.minY ?? 0))
         fallImpactSpeed = 0
         velocityY = 0
+        emotionEngine.petReleased(afterFallDistance: Double(fallDistance))
         if fallDistance > 18 {
             transition(to: .fall)
         } else {
@@ -252,7 +259,7 @@ final class PetController: NSObject, NSApplicationDelegate {
 
     private func tick() {
         let now = ProcessInfo.processInfo.systemUptime
-        let dt = min(max(now - lastTick, 0), 1.0 / 15.0)
+        let dt = min(max(now - lastTick, 0), 1.0 / 30.0)
         lastTick = now
         emotionEngine.advance(by: dt)
         updateDesktopAwareness()
@@ -274,6 +281,8 @@ final class PetController: NSObject, NSApplicationDelegate {
             } else if state == .jump {
                 velocityY -= gravity * dt * 0.72
                 posY += velocityY * dt
+                posX += velocityX * dt
+                clampHorizontalPosition(to: screen)
                 if posY <= screen.minY {
                     posY = screen.minY
                     velocityY = 0
@@ -356,6 +365,7 @@ final class PetController: NSObject, NSApplicationDelegate {
         }
         cursorWasNearby = isNearby
 
+        personalityDashboard?.update(emotionEngine.snapshot())
         if emotionEngine.current != lastMoodReported {
             lastMoodReported = emotionEngine.current
             let moodTitle = "Mood: " + emotionEngine.current.rawValue.capitalized
@@ -388,7 +398,7 @@ final class PetController: NSObject, NSApplicationDelegate {
             transition(to: .walk, duration: Double.random(in: 2.5...5.5))
         case 65..<80:
             facingRight = Bool.random()
-            velocityX = facingRight ? 204 : -204
+            velocityX = facingRight ? 150 : -150
             transition(to: .run, duration: Double.random(in: 1.5...3))
         case 80..<90:
             triggerJump()
@@ -402,6 +412,25 @@ final class PetController: NSObject, NSApplicationDelegate {
         emotionEngine.petTapped()
         velocityX = 0
         transition(to: .happy, duration: 1.6)
+    }
+
+    private func clampHorizontalPosition(to screen: NSRect) {
+        let rightEdge = screen.maxX - petSize
+        if posX < screen.minX {
+            posX = screen.minX
+            facingRight = true
+            velocityX = abs(velocityX)
+        } else if posX > rightEdge {
+            posX = rightEdge
+            facingRight = false
+            velocityX = -abs(velocityX)
+        }
+        window.setFrameOrigin(NSPoint(x: posX, y: posY))
+    }
+
+    @objc private func showPersonality() {
+        personalityDashboard.show()
+        personalityDashboard.update(emotionEngine.snapshot())
     }
 
     @objc private func toggleChase() {
@@ -422,7 +451,9 @@ final class PetController: NSObject, NSApplicationDelegate {
 
     @objc private func triggerJump() {
         velocityY = 650
-        velocityX = facingRight ? 120 : -120
+        velocityX = facingRight ? 105 : -105
+        fallDistance = 0
+        emotionEngine.markPlaySession()
         transition(to: .jump, duration: 2)
     }
 

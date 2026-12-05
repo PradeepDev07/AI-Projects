@@ -13,6 +13,7 @@ mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources/Animations
 
 swiftc -O \
   "$ROOT/Sources/main.swift" \
+  "$ROOT/Sources/UI/"*.swift \
   "$ROOT/Sources/Character/"*.swift \
   "$ROOT/Sources/Animation/"*.swift \
   -o "$APP_BUNDLE/Contents/MacOS/$APP_NAME"

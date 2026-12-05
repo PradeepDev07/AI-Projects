@@ -28,6 +28,12 @@ struct EmotionEngineTests {
         }
         precondition(ignored.current == .pouty, "Repeatedly ignoring the pet should cause a pout")
 
-        print("LionPet emotion engine tests passed.")
+
+        let leveling = EmotionEngine()
+        for _ in 0..<9 { leveling.petTapped() }
+        precondition(leveling.level >= 2, "Repeated positive interaction should level up the pet")
+        precondition(leveling.experienceToNextLevel == leveling.level * 100, "XP threshold should scale with level")
+        precondition(leveling.snapshot().affection > 0.5, "Personality snapshot should expose affection")
+        print("LionPet emotion engine and progression tests passed.")
     }
 }
