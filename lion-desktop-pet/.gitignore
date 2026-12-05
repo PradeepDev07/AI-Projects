@@ -4,3 +4,4 @@ __pycache__/
 .DS_Store
 Resources/spritesheet.png
 Resources/Animations/lionpet_interaction_atlas.png
+Resources/Animations/lionpet_emotions_atlas.png

@@ -84,9 +84,9 @@ The application loads this atlas when present. The compact PNG is stored in Git 
 
 GitHub Actions compiles the modular Swift sources on a macOS runner and packages a downloadable application artifact. The workflow decodes the committed base sprite sheet and interaction atlas, then compiles and packages the app.
 
-## Planned next phases
+## Remaining program work
 
-1. Scruff/body grab and carry interactions
-2. Gravity, falling, dizzy and landing animation states
-3. Emotion engine and idle-time pouting
-4. Desktop awareness and character progression
+- Multi-display edge cases and movement bounds
+- Configurable behavior (chase, proximity radius, idle frequency and reduced motion)
+- Persist user preferences
+- Final end-to-end QA with the completed transparent sprite sheets

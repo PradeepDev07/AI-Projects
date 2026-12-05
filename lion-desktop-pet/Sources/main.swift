@@ -87,6 +87,7 @@ final class PetController: NSObject, NSApplicationDelegate {
     private var moodMenuItem: NSMenuItem!
     private var frames: [[CGImage]] = []
     private var interactionFrames: [[CGImage]] = []
+    private var emotionFrames: [[CGImage]] = []
 
     private var isDragging = false
     private var chaseEnabled = false
@@ -152,6 +153,12 @@ final class PetController: NSObject, NSApplicationDelegate {
         guard let url = Bundle.main.url(forResource: "spritesheet", withExtension: "png") else { return false }
         do {
             frames = try SpriteSheetLoader.load(url: url, columns: 4, rows: 6)
+            if let emotionURL = Bundle.main.url(forResource: "lionpet_emotions_atlas", withExtension: "png", subdirectory: "Animations") {
+                emotionFrames = try SpriteSheetLoader.load(url: emotionURL, columns: 8, rows: 4)
+                NSLog("LionPet: loaded 4 emotion animations.")
+            } else {
+                NSLog("LionPet: emotion atlas missing; mood logic will use original sprites until artwork is supplied.")
+            }
             if let interactionURL = Bundle.main.url(forResource: "lionpet_interaction_atlas", withExtension: "png", subdirectory: "Animations") {
                 interactionFrames = try SpriteSheetLoader.load(url: interactionURL, columns: 8, rows: 5)
                 NSLog("LionPet: loaded 5 interaction animations.")
@@ -284,9 +291,15 @@ final class PetController: NSObject, NSApplicationDelegate {
             }
         }
 
-        let clip = AnimationLibrary.clip(for: state)
-        let frameIndex = animator.advance(state: state, by: dt)
-        let selectedFrames = clip.sheet == .original ? frames : interactionFrames
+        let displayState = state == .idle ? visualState(for: emotionEngine.current) : state
+        let clip = AnimationLibrary.clip(for: displayState)
+        let frameIndex = animator.advance(state: displayState, by: dt)
+        let selectedFrames: [[CGImage]]
+        switch clip.sheet {
+        case .original: selectedFrames = frames
+        case .interactions: selectedFrames = interactionFrames
+        case .emotions: selectedFrames = emotionFrames
+        }
         if selectedFrames.indices.contains(clip.row),
            selectedFrames[clip.row].indices.contains(frameIndex) {
             petView.facingRight = facingRight
@@ -296,6 +309,19 @@ final class PetController: NSObject, NSApplicationDelegate {
             // Missing optional asset: show the original idle frame rather than a blank window.
             petView.currentFrame = frames[0][0]
             petView.needsDisplay = true
+        }
+    }
+
+    private func visualState(for emotion: PetEmotion) -> CharacterState {
+        switch emotion {
+        case .calm: return .idle
+        case .curious: return .curious
+        case .happy: return .happy
+        case .excited: return .excited
+        case .pouty: return .pouty
+        case .sleepy: return .sleep
+        case .startled: return .startled
+        case .dizzy: return .dizzy
         }
     }
 
