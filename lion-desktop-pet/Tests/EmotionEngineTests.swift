@@ -84,6 +84,18 @@ struct EmotionEngineTests {
         precondition(!antiSpam.petTapped(at: 1_020), "Daily tap XP cap must stop repeated rewards")
         precondition(antiSpam.experience == 12, "Tap rewards must respect the daily XP cap")
 
+        // Moving the cursor in and out repeatedly must not farm mood stats or XP.
+        let cursorAntiSpam = EmotionEngine(persistenceEnabled: false)
+        for index in 0..<1_000 {
+            let timestamp = 3_000 + Double(index) / 1_000
+            cursorAntiSpam.cursorEnteredPersonalSpace(at: timestamp)
+            cursorAntiSpam.cursorLeftPersonalSpace()
+        }
+        precondition(cursorAntiSpam.experience == 1,
+                     "Cursor enter/leave spam must earn only one XP during the cooldown")
+        precondition(cursorAntiSpam.happiness <= 0.66,
+                     "Cursor toggling must not repeatedly raise happiness")
+
         let care = EmotionEngine(persistenceEnabled: false)
         let initialXP = care.experience
         let initialHunger = care.hunger
@@ -115,6 +127,19 @@ struct EmotionEngineTests {
 
         precondition(care.snapshot().hunger >= 0 && care.snapshot().gold == 0,
                      "Snapshot should expose hunger and wallet state")
-        print("LionPet anti-farming, care economy, unlock and emotion tests passed.")
+
+        let suiteName = "LionPet.Progression.Persistence.Tests"
+        let testDefaults = UserDefaults(suiteName: suiteName)!
+        testDefaults.removePersistentDomain(forName: suiteName)
+        let savedPet = EmotionEngine(defaults: testDefaults)
+        let saveTimestamp = Date().timeIntervalSince1970
+        precondition(savedPet.petTapped(at: saveTimestamp), "Persisted pet should accept its first tap")
+        let reopenedPet = EmotionEngine(defaults: testDefaults)
+        precondition(reopenedPet.experience == 3 && reopenedPet.gold == 26,
+                     "XP and gold must survive app relaunch")
+        precondition(!reopenedPet.petTapped(at: saveTimestamp + 1),
+                     "Tap cooldown must survive app relaunch")
+        testDefaults.removePersistentDomain(forName: suiteName)
+        print("LionPet anti-farming, care economy, persistence, unlock and emotion tests passed.")
     }
 }
