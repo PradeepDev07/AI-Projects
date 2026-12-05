@@ -65,7 +65,7 @@ This creates and opens `build/LionPet.app`. Use `./build_app.sh --no-open` in CI
 
 ## Interaction animation atlas
 
-The generated interaction atlas is an 8-column × 5-row PNG (48 × 48 pixels per frame), stored at:
+The generated interaction atlas is an 8-column × 5-row PNG (40 × 40 pixels per frame), stored at:
 
 `Resources/Animations/lionpet_interaction_atlas.png`
 
