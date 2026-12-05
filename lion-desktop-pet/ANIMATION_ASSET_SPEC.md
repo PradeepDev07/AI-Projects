@@ -233,9 +233,75 @@ No text or visual separators. Output exactly 1024 × 512 pixels, 8 columns × 4 
 
 ---
 
+
+---
+
+## Sheet D — Care, gold gifts and level-up rewards
+
+**Exact filename:** `lionpet_rewards_atlas.png`
+
+**Save location:** `lion-desktop-pet/Resources/Animations/lionpet_rewards_atlas.png`
+
+**Grid:** 8 columns × 4 rows = 32 frames
+
+**Cell size:** 128 × 128 px
+
+**Whole sheet:** 1024 × 512 px
+
+### Generation prompt
+
+[GLOBAL ART DIRECTION]
+
+Create exactly an 8-column by 4-row transparent RGBA sprite sheet for the same white lion cub mascot. The cub must retain the exact fur, face, body proportions and white-and-gold outfit from the other LionPet sheets. Always face RIGHT. Every frame is centered in its 128 × 128 cell with at least 4 px of transparent safety padding. No visible human hands, text, labels, grid lines, background, border or watermark.
+
+Rows and exact frame order:
+
+ROW 1 — EATING / ENJOYING FOOD (8 frames)
+1. Lion looks down at a small unseen treat.
+2. Head dips toward the food.
+3. Gentle eating/chewing pose.
+4. Tiny satisfied chew, eyes soften.
+5. Licks muzzle.
+6. Small happy blink.
+7. Raises head with a pleased smile.
+8. Returns to a relaxed standing pose.
+
+ROW 2 — GOLD GIFT / COIN CELEBRATION (8 frames)
+1. Lion notices a small golden sparkle near its paws.
+2. Eyes widen with delight.
+3. Gold-colored sparkle glows around the chest, fully contained in the cell.
+4. Lion lifts front paws excitedly.
+5. Small joyful bounce.
+6. Bright grateful smile, subtle gold glints.
+7. Tail swishes happily.
+8. Returns to a happy standing pose.
+Do not draw coins, text or UI. The app will render the gift value separately.
+
+ROW 3 — LEVEL-UP VICTORY (8 frames)
+1. Proud neutral stance.
+2. Chest lifts and head rises.
+3. Confident joyful expression.
+4. Small victory hop.
+5. Front paws raised in celebration.
+6. Happy landing pose.
+7. Proud blink and smile.
+8. Return to neutral standing pose.
+
+ROW 4 — HEART BURST / AFFECTION MILESTONE (8 frames)
+1. Gentle affectionate smile.
+2. Eyes soften and ears perk.
+3. Tiny heart-shaped sparkle appears beside the cub, fully inside the cell.
+4. Front paw lifts in a friendly gesture.
+5. Sweet joyful expression.
+6. Two small heart-shaped sparkles, fully inside the cell.
+7. Warm blink.
+8. Return to affectionate standing pose.
+
+No text or visual separators. Output exactly 1024 × 512 pixels, 8 columns × 4 rows, 32 cells.
+
 ## Install and verify the new artwork
 
-1. Generate Sheet A, Sheet B and Sheet C separately. Do not ask the generator to combine all three sheets.
+1. Generate Sheet A, Sheet B, Sheet C and Sheet D separately. Do not ask the generator to combine sheets.
 2. Inspect the image dimensions and count the rows and columns before copying.
 3. Confirm transparent background. A white-looking preview is acceptable only if the actual PNG has an alpha channel and transparent pixels.
 4. Save each PNG using the exact filename and folder specified above.
@@ -248,5 +314,6 @@ No text or visual separators. Output exactly 1024 × 512 pixels, 8 columns × 4 
 - [ ] `Resources/spritesheet.png` — 512 × 768, 4 × 6
 - [ ] `Resources/Animations/lionpet_interaction_atlas.png` — 1024 × 640, 8 × 5
 - [ ] `Resources/Animations/lionpet_emotions_atlas.png` — 1024 × 512, 8 × 4
+- [ ] `Resources/Animations/lionpet_rewards_atlas.png` — 1024 × 512, 8 × 4 (optional until reward art is ready)
 
 All three PNGs must be RGBA with transparency. The program should not need code changes merely because you replace the artwork with a corrected version using the same filenames and grid.
