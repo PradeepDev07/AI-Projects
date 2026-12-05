@@ -7,6 +7,8 @@ struct WindowBuddyTarget {
     let applicationName: String
     let windowRect: CGRect
     let screenVisibleFrame: CGRect
+    let ownerPID: Int32
+    let windowNumber: Int
 
     func perchOrigin(petSize: CGSize) -> CGPoint {
         let leftLimit = max(screenVisibleFrame.minX, windowRect.minX + 10)
@@ -53,6 +55,31 @@ final class WindowBuddyTracker {
     deinit {
         if let activationObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(activationObserver)
+        }
+    }
+
+    /// Confirms that the exact window currently supporting the pet still exists
+    /// in the on-screen window list. A different active app/window is not a substitute.
+    func isVisible(_ target: WindowBuddyTarget) -> Bool {
+        guard let windowList = CGWindowListCopyWindowInfo(
+            [.optionOnScreenOnly, .excludeDesktopElements],
+            kCGNullWindowID
+        ) as? [[String: Any]] else {
+            return false
+        }
+
+        return windowList.contains { entry in
+            guard
+                let ownerPID = (entry[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
+                ownerPID == target.ownerPID,
+                let windowNumber = (entry[kCGWindowNumber as String] as? NSNumber)?.intValue,
+                windowNumber == target.windowNumber,
+                (entry[kCGWindowLayer as String] as? NSNumber)?.intValue == 0,
+                let alpha = (entry[kCGWindowAlpha as String] as? NSNumber)?.doubleValue
+            else {
+                return false
+            }
+            return alpha > 0.15
         }
     }
 
@@ -122,7 +149,9 @@ final class WindowBuddyTracker {
                 identifier: "\(appID):\(windowNumber)",
                 applicationName: application.localizedName ?? appID,
                 windowRect: appKitBounds,
-                screenVisibleFrame: screen.visibleFrame
+                screenVisibleFrame: screen.visibleFrame,
+                ownerPID: ownerPID,
+                windowNumber: windowNumber
             )
         }
 
