@@ -122,7 +122,6 @@ final class PetController: NSObject, NSApplicationDelegate {
     private var windowBuddyTarget: WindowBuddyTarget?
     private var lastWindowBuddyRefresh: TimeInterval = 0
     private var lastTrackedWindowIdentifier: String?
-    private var windowBuddyReactionUntil: TimeInterval = 0
     private var nextPerchReactionAt: TimeInterval = 0
     private var windowHopStart: CGPoint?
     private var windowHopEnd: CGPoint?
@@ -471,8 +470,6 @@ final class PetController: NSObject, NSApplicationDelegate {
             lastTrackedWindowIdentifier = target.identifier
             windowHopStart = nil
             windowHopEnd = nil
-            let curiousClip = AnimationLibrary.clip(for: .curious)
-            windowBuddyReactionUntil = now + curiousClip.playbackDuration + 0.25
             transitionToOneShot(.curious, extraHold: 0.25)
             windowBuddyMenuItem?.title = "Window Buddy Mode — \(target.applicationName)"
             nextPerchReactionAt = now + Double.random(in: 16...24)
@@ -486,8 +483,8 @@ final class PetController: NSObject, NSApplicationDelegate {
         // Let petting and app-switch reactions finish before moving to the next perch.
         switch state {
         case .curious, .happy, .excited, .startled, .pouty:
-            if stateMachine.advance(by: dt) { windowBuddyReactionUntil = min(windowBuddyReactionUntil, now) }
-            if now < windowBuddyReactionUntil { return }
+            // Reactions get their full one-shot playback before movement resumes.
+            guard stateMachine.advance(by: dt) else { return }
         default:
             break
         }
@@ -551,8 +548,6 @@ final class PetController: NSObject, NSApplicationDelegate {
                 transition(to: .perch, duration: Double.random(in: 5...9))
                 nextPerchReactionAt = now + Double.random(in: 18...28)
             } else if now >= nextPerchReactionAt {
-                let curiousClip = AnimationLibrary.clip(for: .curious)
-                windowBuddyReactionUntil = now + curiousClip.playbackDuration + 0.25
                 transitionToOneShot(.curious, extraHold: 0.25)
                 nextPerchReactionAt = now + Double.random(in: 18...28)
             }
@@ -607,8 +602,6 @@ final class PetController: NSObject, NSApplicationDelegate {
     private func triggerHappy() {
         emotionEngine.petTapped()
         velocityX = 0
-        let happyClip = AnimationLibrary.clip(for: .happy)
-        windowBuddyReactionUntil = ProcessInfo.processInfo.systemUptime + happyClip.playbackDuration + 0.25
         transitionToOneShot(.happy, extraHold: 0.25)
     }
 
