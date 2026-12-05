@@ -9,15 +9,20 @@ final class PersonalityDashboard {
     private let boredomLabel = NSTextField(labelWithString: "Boredom")
     private let energyLabel = NSTextField(labelWithString: "Energy")
     private let happinessLabel = NSTextField(labelWithString: "Happiness")
+    private let hungerLabel = NSTextField(labelWithString: "Hunger")
+    private let goldLabel = NSTextField(labelWithString: "Gold: 25")
+    private let unlockLabel = NSTextField(wrappingLabelWithString: "Unlocked: Happy bounce")
+    private let nextUnlockLabel = NSTextField(wrappingLabelWithString: "Next unlock: Level 2")
     private let xpBar = NSProgressIndicator()
     private let affectionBar = NSLevelIndicator()
     private let boredomBar = NSLevelIndicator()
     private let energyBar = NSLevelIndicator()
     private let happinessBar = NSLevelIndicator()
+    private let hungerBar = NSLevelIndicator()
 
     init() {
         panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 320, height: 390),
+            contentRect: NSRect(x: 0, y: 0, width: 360, height: 500),
             styleMask: [.titled, .closable, .utilityWindow],
             backing: .buffered,
             defer: false
@@ -47,13 +52,22 @@ final class PersonalityDashboard {
         xpBar.widthAnchor.constraint(equalToConstant: 280).isActive = true
         stack.addArrangedSubview(xpBar)
         stack.addArrangedSubview(xpLabel)
+        goldLabel.font = .systemFont(ofSize: 14, weight: .semibold)
+        stack.addArrangedSubview(goldLabel)
 
         addMetric(label: affectionLabel, bar: affectionBar, to: stack)
         addMetric(label: happinessLabel, bar: happinessBar, to: stack)
         addMetric(label: energyLabel, bar: energyBar, to: stack)
         addMetric(label: boredomLabel, bar: boredomBar, to: stack)
+        addMetric(label: hungerLabel, bar: hungerBar, to: stack)
+        unlockLabel.font = .systemFont(ofSize: 11)
+        unlockLabel.textColor = .secondaryLabelColor
+        stack.addArrangedSubview(unlockLabel)
+        nextUnlockLabel.font = .systemFont(ofSize: 11, weight: .medium)
+        nextUnlockLabel.textColor = .secondaryLabelColor
+        stack.addArrangedSubview(nextUnlockLabel)
 
-        let hint = NSTextField(wrappingLabelWithString: "Pet, play and spend time nearby to build affection and earn experience. Rest restores energy; long periods alone can make your lion pout.")
+        let hint = NSTextField(wrappingLabelWithString: "Petting earns a small reward on a cooldown with a daily XP cap. Use Care & Rewards in the LionPet menu to feed your lion or give a gold gift. Jumps earn limited gold; hunger slowly rises while awake.")
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
         stack.addArrangedSubview(hint)
@@ -95,5 +109,10 @@ final class PersonalityDashboard {
         happinessBar.doubleValue = snapshot.happiness * 100
         energyBar.doubleValue = snapshot.energy * 100
         boredomBar.doubleValue = snapshot.boredom * 100
+        hungerLabel.stringValue = "Hunger  \(Int(snapshot.hunger * 100))%"
+        hungerBar.doubleValue = snapshot.hunger * 100
+        goldLabel.stringValue = "Wallet  \(snapshot.gold) gold"
+        unlockLabel.stringValue = "Unlocked: " + snapshot.unlockedAnimations.joined(separator: " • ")
+        nextUnlockLabel.stringValue = "Next unlock: " + snapshot.nextUnlockDescription
     }
 }
