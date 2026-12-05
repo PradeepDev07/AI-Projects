@@ -43,6 +43,8 @@ jobs:
             Tests/AnimationFoundationSmokeTests.swift \
             -o /tmp/lionpet-animation-tests
           /tmp/lionpet-animation-tests
+          swiftc -O Sources/Character/EmotionEngine.swift Tests/EmotionEngineTests.swift -o /tmp/lionpet-emotion-tests
+          /tmp/lionpet-emotion-tests
 
       - name: Prepare sprite sheet
         if: hashFiles('lion-desktop-pet/Pixel Lion Cub Animation Sprite Sheet.png') != '' || hashFiles('lion-desktop-pet/Resources/spritesheet.png') != ''

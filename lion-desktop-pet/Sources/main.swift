@@ -76,11 +76,15 @@ final class PetController: NSObject, NSApplicationDelegate {
 
     private let stateMachine = CharacterStateMachine()
     private let animator = SpriteAnimator()
+    private let emotionEngine = EmotionEngine()
+    private var cursorWasNearby = false
+    private var lastMoodReported: PetEmotion = .calm
 
     private var window: NSWindow!
     private var petView: PetView!
     private var statusItem: NSStatusItem!
     private var chaseMenuItem: NSMenuItem!
+    private var moodMenuItem: NSMenuItem!
     private var frames: [[CGImage]] = []
     private var interactionFrames: [[CGImage]] = []
 
@@ -164,7 +168,12 @@ final class PetController: NSObject, NSApplicationDelegate {
     private func setupMenuBar() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.title = "🦁"
+        statusItem.button?.toolTip = "LionPet • Calm"
         let menu = NSMenu()
+        moodMenuItem = NSMenuItem(title: "Mood: Calm", action: nil, keyEquivalent: "")
+        moodMenuItem.isEnabled = false
+        menu.addItem(moodMenuItem)
+        menu.addItem(.separator())
         chaseMenuItem = NSMenuItem(title: "Chase Cursor", action: #selector(toggleChase), keyEquivalent: "")
         chaseMenuItem.target = self
         menu.addItem(chaseMenuItem)
@@ -287,6 +296,26 @@ final class PetController: NSObject, NSApplicationDelegate {
             // Missing optional asset: show the original idle frame rather than a blank window.
             petView.currentFrame = frames[0][0]
             petView.needsDisplay = true
+        }
+    }
+
+    private func updateDesktopAwareness() {
+        let mouse = NSEvent.mouseLocation
+        let petCenter = NSPoint(x: posX + petSize / 2, y: posY + petSize / 2)
+        let distance = hypot(mouse.x - petCenter.x, mouse.y - petCenter.y)
+        let isNearby = distance < 230
+        if isNearby && !cursorWasNearby {
+            emotionEngine.cursorEnteredPersonalSpace()
+        } else if !isNearby && cursorWasNearby {
+            emotionEngine.cursorLeftPersonalSpace()
+        }
+        cursorWasNearby = isNearby
+
+        if emotionEngine.current != lastMoodReported {
+            lastMoodReported = emotionEngine.current
+            let moodTitle = "Mood: " + emotionEngine.current.rawValue.capitalized
+            moodMenuItem?.title = moodTitle
+            statusItem?.button?.toolTip = "LionPet • " + emotionEngine.current.rawValue.capitalized
         }
     }
 

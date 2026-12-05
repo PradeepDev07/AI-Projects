@@ -10,6 +10,8 @@ A native macOS desktop pet built with Swift and AppKit for Apple Silicon.
 - Idle/blink, walk, run, jump, sleep and happy states
 - Optional cursor chasing
 - Click reactions and draggable positioning
+- Cursor-proximity awareness with a testable emotion engine (curious, happy, excited, pouty, sleepy, startled and dizzy)
+- Internal mood, affection, boredom and energy tracking; current mood is exposed in the menu bar menu
 - Menu-bar controls for chase, sleep, jump, reset and quit
 
 ## Architecture
@@ -25,7 +27,7 @@ Sources/
     └── SpriteSheetLoader.swift
 ```
 
-Character state, animation timing and sprite-sheet loading are independent components. New grab, carry, fall, landing and emotion states will be introduced alongside their matching animation assets in later phases.
+Character state, emotion tracking, animation timing and sprite-sheet loading are independent components. Interaction physics and the internal emotion model are implemented independently of artwork. The current build uses fallback sprites for any emotion that does not yet have a dedicated animation atlas.
 
 ## Requirements
 
