@@ -63,6 +63,9 @@ struct EmotionEngineTests {
                      "Boredom should decrease while sleeping")
         precondition(tired.happiness > happinessBeforeRest,
                      "Happiness should recover during sleep")
+        precondition(tired.current == .sleepy,
+                     "The pet should remain sleepy until the controller wakes it")
+        tired.finishSleeping()
         precondition(tired.current == .calm,
                      "The pet should wake with a settled mood after recovering")
 
