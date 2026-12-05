@@ -81,7 +81,7 @@ final class PetView: NSView {
 final class PetController: NSObject, NSApplicationDelegate {
     private let petSize: CGFloat = 144
     private let gravity: CGFloat = 1250
-    private let landingDizzyThreshold: CGFloat = 260
+    private let landingDizzyThreshold: CGFloat = 380
 
     private let stateMachine = CharacterStateMachine()
     private let animator = SpriteAnimator()
@@ -108,14 +108,17 @@ final class PetController: NSObject, NSApplicationDelegate {
     private var velocityY: CGFloat = 0
     private var fallStartY: CGFloat = 0
     private var fallDistance: CGFloat = 0
-    private var fallImpactSpeed: CGFloat = 0
+    private var jumpWindupRemaining: TimeInterval = 0
+    private var hasLaunchedJump = false
+    private var nextJumpAllowedAt: TimeInterval = 0
+    private var nextRunAllowedAt: TimeInterval = 0
     private var lastTick = ProcessInfo.processInfo.systemUptime
 
     private var state: CharacterState { stateMachine.current }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        loadSprites()
+        _ = loadSprites()
 
         let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         posX = screen.midX - petSize / 2
@@ -230,12 +233,30 @@ final class PetController: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Keeps the state timer in sync with a non-looping sprite clip.
+    private func transitionToOneShot(_ next: CharacterState, extraHold: TimeInterval = 0.12) {
+        let clip = AnimationLibrary.clip(for: next)
+        transition(to: next, duration: clip.playbackDuration + max(0, extraHold))
+    }
+
+    private func beginLanding(on screen: NSRect) {
+        posY = screen.minY
+        velocityY = 0
+        velocityX = 0
+        jumpWindupRemaining = 0
+        hasLaunchedJump = false
+        window.setFrameOrigin(NSPoint(x: posX, y: posY))
+        transitionToOneShot(.land)
+    }
+
     private func beginGrab(_ style: GrabStyle) {
         chaseEnabled = false
         chaseMenuItem?.state = .off
         isDragging = true
         velocityX = 0
         velocityY = 0
+        jumpWindupRemaining = 0
+        hasLaunchedJump = false
         emotionEngine.petGrabbed()
         transition(to: style == .scruff ? .scruffCarry : .bodyGrab)
     }
@@ -246,14 +267,15 @@ final class PetController: NSObject, NSApplicationDelegate {
         velocityX = 0
         fallStartY = posY
         fallDistance = max(0, posY - (NSScreen.main?.visibleFrame.minY ?? 0))
-        fallImpactSpeed = 0
         velocityY = 0
+        jumpWindupRemaining = 0
+        hasLaunchedJump = false
         emotionEngine.petReleased(afterFallDistance: Double(fallDistance))
-        if fallDistance > 18 {
+
+        if fallDistance > 24 {
             transition(to: .fall)
         } else {
-            transition(to: .land)
-            stateMachine.setDuration(0.65)
+            transitionToOneShot(.land)
         }
     }
 
@@ -261,7 +283,11 @@ final class PetController: NSObject, NSApplicationDelegate {
         let now = ProcessInfo.processInfo.systemUptime
         let dt = min(max(now - lastTick, 0), 1.0 / 30.0)
         lastTick = now
-        emotionEngine.advance(by: dt)
+        if state == .sleep {
+            emotionEngine.recoverWhileSleeping(by: dt)
+        } else {
+            emotionEngine.advance(by: dt)
+        }
         updateDesktopAwareness()
         guard let screen = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame else { return }
 
@@ -269,32 +295,42 @@ final class PetController: NSObject, NSApplicationDelegate {
             if state == .fall {
                 velocityY -= gravity * dt
                 posY += velocityY * dt
-                fallImpactSpeed = max(fallImpactSpeed, abs(velocityY))
                 if posY <= screen.minY {
-                    posY = screen.minY
-                    velocityY = 0
                     fallDistance = max(fallDistance, fallStartY - screen.minY)
-                    transition(to: .land)
-                    stateMachine.setDuration(0.55)
+                    beginLanding(on: screen)
                 }
                 window.setFrameOrigin(NSPoint(x: posX, y: posY))
             } else if state == .jump {
-                velocityY -= gravity * dt * 0.72
-                posY += velocityY * dt
-                posX += velocityX * dt
-                clampHorizontalPosition(to: screen)
-                if posY <= screen.minY {
-                    posY = screen.minY
-                    velocityY = 0
-                    transition(to: .land)
-                    stateMachine.setDuration(0.5)
+                // Hold the crouch frame briefly before applying upward force.
+                if jumpWindupRemaining > 0 {
+                    jumpWindupRemaining = max(0, jumpWindupRemaining - dt)
+                    if jumpWindupRemaining == 0 {
+                        hasLaunchedJump = true
+                        velocityY = 560
+                        velocityX = facingRight ? 60 : -60
+                    }
+                } else {
+                    if !hasLaunchedJump {
+                        hasLaunchedJump = true
+                        velocityY = 560
+                        velocityX = facingRight ? 60 : -60
+                    }
+                    velocityY -= gravity * dt * 0.72
+                    posY += velocityY * dt
+                    posX += velocityX * dt
+                    clampHorizontalPosition(to: screen)
+                    if posY <= screen.minY {
+                        fallDistance = 0
+                        beginLanding(on: screen)
+                    }
                 }
                 window.setFrameOrigin(NSPoint(x: posX, y: posY))
             } else if state == .land || state == .dizzy {
                 if stateMachine.advance(by: dt) {
                     if state == .land && fallDistance >= landingDizzyThreshold {
-                        transition(to: .dizzy, duration: 1.3)
+                        transitionToOneShot(.dizzy)
                     } else {
+                        velocityX = 0
                         transition(to: .idle, duration: 1.8)
                     }
                 }
@@ -357,13 +393,20 @@ final class PetController: NSObject, NSApplicationDelegate {
         let mouse = NSEvent.mouseLocation
         let petCenter = NSPoint(x: posX + petSize / 2, y: posY + petSize / 2)
         let distance = hypot(mouse.x - petCenter.x, mouse.y - petCenter.y)
-        let isNearby = distance < 230
-        if isNearby && !cursorWasNearby {
+
+        // Hysteresis prevents repeated enter/leave reactions around one boundary.
+        if isDragging {
+            if cursorWasNearby {
+                emotionEngine.cursorLeftPersonalSpace()
+            }
+            cursorWasNearby = false
+        } else if !cursorWasNearby && distance < 175 {
+            cursorWasNearby = true
             emotionEngine.cursorEnteredPersonalSpace()
-        } else if !isNearby && cursorWasNearby {
+        } else if cursorWasNearby && distance > 255 {
+            cursorWasNearby = false
             emotionEngine.cursorLeftPersonalSpace()
         }
-        cursorWasNearby = isNearby
 
         personalityDashboard?.update(emotionEngine.snapshot())
         if emotionEngine.current != lastMoodReported {
@@ -377,10 +420,10 @@ final class PetController: NSObject, NSApplicationDelegate {
     private func updateChase() {
         let targetX = NSEvent.mouseLocation.x - petSize / 2
         let difference = targetX - posX
-        if abs(difference) > 24 {
+        if abs(difference) > 28 {
             transition(to: .chase, duration: 0.25)
             facingRight = difference > 0
-            velocityX = facingRight ? 150 : -150
+            velocityX = facingRight ? 110 : -110
         } else {
             velocityX = 0
             transition(to: .idle, duration: 0.5)
@@ -388,23 +431,39 @@ final class PetController: NSObject, NSApplicationDelegate {
     }
 
     private func pickNextState() {
+        let now = ProcessInfo.processInfo.systemUptime
         switch Int.random(in: 0..<100) {
-        case 0..<30:
+        case 0..<34:
             velocityX = 0
-            transition(to: .idle, duration: Double.random(in: 2...4.5))
-        case 30..<65:
+            transition(to: .idle, duration: Double.random(in: 1.8...3.2))
+        case 34..<72:
             facingRight = Bool.random()
-            velocityX = facingRight ? 90 : -90
-            transition(to: .walk, duration: Double.random(in: 2.5...5.5))
-        case 65..<80:
-            facingRight = Bool.random()
-            velocityX = facingRight ? 150 : -150
-            transition(to: .run, duration: Double.random(in: 1.5...3))
-        case 80..<90:
-            triggerJump()
+            velocityX = facingRight ? 48 : -48
+            transition(to: .walk, duration: Double.random(in: 2.0...3.8))
+        case 72..<82:
+            if now >= nextRunAllowedAt && emotionEngine.energy > 0.45 {
+                nextRunAllowedAt = now + 7
+                facingRight = Bool.random()
+                velocityX = facingRight ? 100 : -100
+                transition(to: .run, duration: Double.random(in: 1.0...1.7))
+            } else {
+                velocityX = 0
+                transition(to: .idle, duration: Double.random(in: 1.2...2.2))
+            }
+        case 82..<86:
+            if now >= nextJumpAllowedAt && emotionEngine.energy > 0.45 {
+                nextJumpAllowedAt = now + 18
+                triggerJump()
+            } else {
+                velocityX = 0
+                transition(to: .idle, duration: Double.random(in: 1.2...2.2))
+            }
+        case 86..<94:
+            velocityX = 0
+            transition(to: .curious, duration: Double.random(in: 1.1...1.8))
         default:
             velocityX = 0
-            transition(to: .sleep, duration: Double.random(in: 6...12))
+            transition(to: .sleep, duration: Double.random(in: 4...7))
         }
     }
 
@@ -446,15 +505,24 @@ final class PetController: NSObject, NSApplicationDelegate {
         chaseEnabled = false
         chaseMenuItem.state = .off
         velocityX = 0
+        velocityY = 0
+        jumpWindupRemaining = 0
+        hasLaunchedJump = false
         transition(to: .sleep, duration: 15)
     }
 
     @objc private func triggerJump() {
-        velocityY = 650
-        velocityX = facingRight ? 105 : -105
+        guard !isDragging && state != .jump else { return }
+        chaseEnabled = false
+        chaseMenuItem?.state = .off
+        velocityX = 0
+        velocityY = 0
         fallDistance = 0
+        jumpWindupRemaining = 0.18
+        hasLaunchedJump = false
+        nextJumpAllowedAt = ProcessInfo.processInfo.systemUptime + 18
         emotionEngine.markPlaySession()
-        transition(to: .jump, duration: 2)
+        transition(to: .jump)
     }
 
     @objc private func resetPosition() {
@@ -464,6 +532,8 @@ final class PetController: NSObject, NSApplicationDelegate {
         velocityX = 0
         velocityY = 0
         fallDistance = 0
+        jumpWindupRemaining = 0
+        hasLaunchedJump = false
         window.setFrameOrigin(NSPoint(x: posX, y: posY))
         transition(to: .idle, duration: 1.5)
     }
