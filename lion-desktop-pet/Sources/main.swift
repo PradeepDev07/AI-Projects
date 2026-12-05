@@ -391,7 +391,7 @@ final class PetController: NSObject, NSApplicationDelegate {
         let now = ProcessInfo.processInfo.systemUptime
         let dt = min(max(now - lastTick, 0), 1.0 / 30.0)
         lastTick = now
-        if state == .sleep || emotionEngine.current == .sleepy {
+        if state == .sleep {
             emotionEngine.recoverWhileSleeping(by: dt)
         } else {
             emotionEngine.advance(by: dt)
