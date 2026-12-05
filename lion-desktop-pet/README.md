@@ -12,6 +12,9 @@ A native macOS desktop companion built with Swift and AppKit. LionPet lives abov
 - Separate character state machine and sprite animator
 - Idle, walk, run, jump, sleep, happy, carry, fall, dizzy and landing states
 - Independent frame timing per animation clip
+- Sleep plays its sit-down transition once, then loops only the two resting/breathing frames
+- Falling plays once and holds its pre-impact pose until physics lands
+- Sprite slicing trims a small transparent safety margin from each cell to suppress neighboring-frame edge fragments
 - Horizontal movement during jumps and screen-edge clamping
 - Drag-and-release fall physics
 - Optional sprite atlases with fallback behavior when an atlas is missing
@@ -26,7 +29,9 @@ A native macOS desktop companion built with Swift and AppKit. LionPet lives abov
 - Experience points and character levels
 - Petting, cursor proximity, carrying and play actions influence personality
 - Idle boredom can trigger pouting; low energy can trigger sleepiness
-- Sleeping restores energy
+- Sleeping restores energy and gradually reduces boredom while restoring happiness
+- Pouty reactions have a cooldown rather than becoming a permanent mood
+- Cursor-proximity XP has a cooldown to prevent repeated enter/leave farming
 - A live **Personality & Levels** dashboard is available from the menu-bar icon
 
 The dashboard displays current mood, level, XP progress, affection, happiness, energy and boredom. The emotion model is separate from sprite artwork, so its logic can be tested before the new animation sheets are installed. Progress is currently in-memory and resets when the app quits; persistent saves are a remaining task.
