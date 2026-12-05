@@ -88,6 +88,7 @@ final class EmotionEngine {
     private var emotionTimeRemaining: TimeInterval = 0
     private var cursorIsNearby = false
     private var elapsedTime: TimeInterval = 0
+    private var lastProgressPersistAt: TimeInterval = 0
     private var nextPoutyReactionAt: TimeInterval = 0
 
     private let persistenceEnabled: Bool
@@ -192,6 +193,11 @@ final class EmotionEngine {
 
         if current == .calm && energy <= sleepyThreshold {
             set(.sleepy, for: 0)
+        }
+
+        if elapsedTime - lastProgressPersistAt >= 30 {
+            lastProgressPersistAt = elapsedTime
+            persistProgress()
         }
     }
 
@@ -344,6 +350,10 @@ final class EmotionEngine {
         happiness = clamp01(happiness + dt / 240)
         emotionTimeRemaining = 0
         current = .sleepy
+        if elapsedTime - lastProgressPersistAt >= 30 {
+            lastProgressPersistAt = elapsedTime
+            persistProgress()
+        }
     }
 
     func finishSleeping() {
