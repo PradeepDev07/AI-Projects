@@ -6,8 +6,21 @@ enum GrabStyle {
 }
 
 final class PetView: NSView {
-    var currentFrame: CGImage?
+    var currentFrame: CGImage? {
+        didSet {
+            if oldValue !== currentFrame {
+                rebuildAlphaMask()
+            }
+        }
+    }
     var facingRight = true
+
+    private var alphaMaskData: Data?
+    private var alphaMaskWidth = 0
+    private var alphaMaskHeight = 0
+    private var alphaMaskBytesPerRow = 0
+    private var alphaMaskBytesPerPixel = 0
+    private var alphaMaskOffset = 0
     var onClick: (() -> Void)?
     var onGrabStart: ((GrabStyle) -> Void)?
     var onDragMove: ((NSPoint, CGFloat) -> Void)?
@@ -19,6 +32,73 @@ final class PetView: NSView {
     private var didDrag = false
     private var selectedGrabStyle: GrabStyle = .body
     private var dragVelocityY: CGFloat = 0
+
+    /// Transparent pixels should pass mouse events through to the app below.
+    /// The mask is rebuilt only when the actual sprite frame changes.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard bounds.contains(point) else { return nil }
+        guard let alphaMaskData,
+              alphaMaskWidth > 0,
+              alphaMaskHeight > 0,
+              alphaMaskBytesPerPixel > 0,
+              bounds.width > 0,
+              bounds.height > 0 else {
+            return super.hitTest(point)
+        }
+
+        let x = min(alphaMaskWidth - 1,
+                    max(0, Int((point.x / bounds.width) * CGFloat(alphaMaskWidth))))
+        let yFromBottom = min(alphaMaskHeight - 1,
+                              max(0, Int((point.y / bounds.height) * CGFloat(alphaMaskHeight))))
+        let y = alphaMaskHeight - 1 - yFromBottom
+        let offset = y * alphaMaskBytesPerRow + x * alphaMaskBytesPerPixel + alphaMaskOffset
+        guard offset >= 0, offset < alphaMaskData.count else { return nil }
+
+        return alphaMaskData[offset] > 18 ? self : nil
+    }
+
+    private func rebuildAlphaMask() {
+        alphaMaskData = nil
+        alphaMaskWidth = 0
+        alphaMaskHeight = 0
+        alphaMaskBytesPerRow = 0
+        alphaMaskBytesPerPixel = 0
+        alphaMaskOffset = 0
+
+        guard let image = currentFrame,
+              let providerData = image.dataProvider?.data else {
+            return
+        }
+
+        let bitmapInfo = image.bitmapInfo
+        let alphaRawValue = bitmapInfo.rawValue & CGBitmapInfo.alphaInfoMask.rawValue
+        guard let alphaInfo = CGImageAlphaInfo(rawValue: alphaRawValue) else { return }
+
+        let bytesPerPixel = image.bitsPerPixel / 8
+        guard bytesPerPixel > 0 else { return }
+
+        let alphaOffset: Int
+        switch alphaInfo {
+        case .first, .premultipliedFirst, .alphaOnly:
+            alphaOffset = 0
+        case .last, .premultipliedLast:
+            alphaOffset = bytesPerPixel - 1
+        default:
+            // These images have no alpha channel; use normal rectangular hit testing.
+            return
+        }
+
+        let data = providerData as Data
+        let minimumBytes = image.bytesPerRow * max(0, image.height - 1) + image.width * bytesPerPixel
+        guard data.count >= minimumBytes else { return }
+
+        alphaMaskData = data
+        alphaMaskWidth = image.width
+        alphaMaskHeight = image.height
+        alphaMaskBytesPerRow = image.bytesPerRow
+        alphaMaskBytesPerPixel = bytesPerPixel
+        alphaMaskOffset = alphaOffset
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
