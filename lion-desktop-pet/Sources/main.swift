@@ -1,6 +1,6 @@
 import AppKit
 
-private enum GrabStyle {
+enum GrabStyle {
     case scruff
     case body
 }
