@@ -261,7 +261,7 @@ final class PetController: NSObject, NSApplicationDelegate {
             }
 
             if state != .fall && state != .jump && state != .land && state != .dizzy {
-                posX += velocityX * dt * 60
+                posX += velocityX * dt
                 if posX < screen.minX {
                     posX = screen.minX
                     facingRight = true
