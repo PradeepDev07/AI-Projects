@@ -12,7 +12,7 @@ if [[ ! -f "$ROOT/Resources/spritesheet.png" ]]; then
 fi
 
 rm -rf "$APP_BUNDLE"
-mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
+mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources/Animations"
 
 swiftc -O \
   "$ROOT/Sources/main.swift" \
@@ -21,6 +21,9 @@ swiftc -O \
   -o "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 
 cp "$ROOT/Resources/spritesheet.png" "$APP_BUNDLE/Contents/Resources/spritesheet.png"
+if [[ -f "$ROOT/Resources/Animations/lionpet_interaction_atlas.png" ]]; then
+  cp "$ROOT/Resources/Animations/lionpet_interaction_atlas.png" "$APP_BUNDLE/Contents/Resources/Animations/lionpet_interaction_atlas.png"
+fi
 
 cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
