@@ -46,7 +46,7 @@ python3 -m pip install Pillow
 python3 prepare_sprites.py
 ```
 
-The preparation script removes only edge-connected near-white background pixels, divides the image into 4 × 6 frames, scales each frame consistently, and writes `Resources/spritesheet.png`.
+The repository includes a compact prepared version of the original sprite sheet as `Resources/spritesheet.png.base64`. The build script decodes it automatically. To regenerate it from the original source, run `python3 prepare_sprites.py`.
 
 ## Build and launch
 
@@ -80,7 +80,7 @@ The application loads this atlas when present. The compact PNG is stored in Git 
 
 ## Build status
 
-GitHub Actions compiles the modular Swift sources on a macOS runner and packages a downloadable application artifact. The workflow needs `Resources/spritesheet.png` or the original sprite sheet in the project folder.
+GitHub Actions compiles the modular Swift sources on a macOS runner and packages a downloadable application artifact. The workflow decodes the committed base sprite sheet and interaction atlas, then compiles and packages the app.
 
 ## Planned next phases
 
