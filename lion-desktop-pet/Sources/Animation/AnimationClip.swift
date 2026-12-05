@@ -30,9 +30,9 @@ enum AnimationLibrary {
         switch state {
         case .idle:       return AnimationClip(row: 0, frameCount: 4, framesPerSecond: 4)
         case .walk:       return AnimationClip(row: 1, frameCount: 4, framesPerSecond: 8)
-        case .run, .chase: return AnimationClip(row: 2, frameCount: 4, framesPerSecond: 12)
+        case .run, .chase: return AnimationClip(row: 2, frameCount: 4, framesPerSecond: 9)
         case .jump:       return AnimationClip(row: 3, frameCount: 4, framesPerSecond: 8, loops: false)
-        case .sleep:      return AnimationClip(row: 4, frameCount: 4, framesPerSecond: 2, loops: false)
+        case .sleep:      return AnimationClip(row: 4, frameCount: 4, framesPerSecond: 2, loops: true)
         case .happy:      return AnimationClip(row: 5, frameCount: 4, framesPerSecond: 8)
         case .scruffCarry: return AnimationClip(sheet: .interactions, row: 0, frameCount: 8, framesPerSecond: 10)
         case .bodyGrab:    return AnimationClip(sheet: .interactions, row: 1, frameCount: 8, framesPerSecond: 10)
