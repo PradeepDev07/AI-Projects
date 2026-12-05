@@ -153,23 +153,33 @@ final class PetController: NSObject, NSApplicationDelegate {
         guard let url = Bundle.main.url(forResource: "spritesheet", withExtension: "png") else { return false }
         do {
             frames = try SpriteSheetLoader.load(url: url, columns: 4, rows: 6)
-            if let emotionURL = Bundle.main.url(forResource: "lionpet_emotions_atlas", withExtension: "png", subdirectory: "Animations") {
-                emotionFrames = try SpriteSheetLoader.load(url: emotionURL, columns: 8, rows: 4)
-                NSLog("LionPet: loaded 4 emotion animations.")
-            } else {
-                NSLog("LionPet: emotion atlas missing; mood logic will use original sprites until artwork is supplied.")
-            }
-            if let interactionURL = Bundle.main.url(forResource: "lionpet_interaction_atlas", withExtension: "png", subdirectory: "Animations") {
-                interactionFrames = try SpriteSheetLoader.load(url: interactionURL, columns: 8, rows: 5)
-                NSLog("LionPet: loaded 5 interaction animations.")
-            } else {
-                NSLog("LionPet: interaction atlas missing; carry/fall animations will use safe fallback.")
-            }
-            return true
         } catch {
-            NSLog("LionPet sprite error: %@", error.localizedDescription)
+            NSLog("LionPet base sprite error: %@", error.localizedDescription)
             return false
         }
+
+        if let interactionURL = Bundle.main.url(forResource: "lionpet_interaction_atlas", withExtension: "png", subdirectory: "Animations") {
+            do {
+                interactionFrames = try SpriteSheetLoader.load(url: interactionURL, columns: 8, rows: 5)
+                NSLog("LionPet: loaded 5 interaction animations.")
+            } catch {
+                NSLog("LionPet interaction atlas invalid; using safe fallback: %@", error.localizedDescription)
+            }
+        } else {
+            NSLog("LionPet: interaction atlas missing; carry/fall animations will use safe fallback.")
+        }
+
+        if let emotionURL = Bundle.main.url(forResource: "lionpet_emotions_atlas", withExtension: "png", subdirectory: "Animations") {
+            do {
+                emotionFrames = try SpriteSheetLoader.load(url: emotionURL, columns: 8, rows: 4)
+                NSLog("LionPet: loaded 4 emotion animations.")
+            } catch {
+                NSLog("LionPet emotion atlas invalid; using existing sprites: %@", error.localizedDescription)
+            }
+        } else {
+            NSLog("LionPet: emotion atlas missing; mood logic will use original sprites until artwork is supplied.")
+        }
+        return true
     }
 
     private func setupMenuBar() {
