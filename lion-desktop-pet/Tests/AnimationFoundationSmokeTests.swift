@@ -80,6 +80,16 @@ struct AnimationFoundationSmokeTests {
                      "Startled must map to emotion row 3")
 
 
+        let windowWalk = AnimationLibrary.clip(for: .windowWalk)
+        precondition(windowWalk.sheet == .original && windowWalk.row == 1 && windowWalk.loops,
+                     "Window walking must reuse the regular walk cycle")
+        let windowHop = AnimationLibrary.clip(for: .windowHop)
+        precondition(windowHop.sheet == .original && windowHop.row == 3 && !windowHop.loops,
+                     "Window hopping must reuse the one-shot jump cycle")
+        let perch = AnimationLibrary.clip(for: .perch)
+        precondition(perch.sheet == .original && perch.row == 0,
+                     "Perching must reuse the calm idle cycle")
+
         let runClip = AnimationLibrary.clip(for: .run)
         precondition(runClip.row == 2 && runClip.framesPerSecond == 8,
                      "Run animation must use its tuned four-frame cycle")
