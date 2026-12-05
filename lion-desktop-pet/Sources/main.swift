@@ -21,9 +21,18 @@ final class PetView: NSView {
     private var dragVelocityY: CGFloat = 0
 
     override func draw(_ dirtyRect: NSRect) {
-        guard let context = NSGraphicsContext.current?.cgContext,
-              let image = currentFrame else { return }
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
         context.clear(bounds)
+        guard let image = currentFrame else {
+            let symbol = NSAttributedString(
+                string: "🦁",
+                attributes: [.font: NSFont.systemFont(ofSize: 76)]
+            )
+            let size = symbol.size()
+            symbol.draw(at: NSPoint(x: (bounds.width - size.width) / 2,
+                                    y: (bounds.height - size.height) / 2))
+            return
+        }
         context.interpolationQuality = .none
         context.saveGState()
         if !facingRight {
@@ -105,11 +114,7 @@ final class PetController: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        guard loadSprites() else {
-            NSLog("LionPet: Could not load Resources/spritesheet.png")
-            NSApp.terminate(nil)
-            return
-        }
+        loadSprites()
 
         let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         posX = screen.midX - petSize / 2
@@ -150,12 +155,14 @@ final class PetController: NSObject, NSApplicationDelegate {
     }
 
     private func loadSprites() -> Bool {
-        guard let url = Bundle.main.url(forResource: "spritesheet", withExtension: "png") else { return false }
-        do {
-            frames = try SpriteSheetLoader.load(url: url, columns: 4, rows: 6)
-        } catch {
-            NSLog("LionPet base sprite error: %@", error.localizedDescription)
-            return false
+        if let url = Bundle.main.url(forResource: "spritesheet", withExtension: "png") {
+            do {
+                frames = try SpriteSheetLoader.load(url: url, columns: 4, rows: 6)
+            } catch {
+                NSLog("LionPet base sprite invalid; using native placeholder: %@", error.localizedDescription)
+            }
+        } else {
+            NSLog("LionPet: no character artwork installed yet; using native placeholder.")
         }
 
         if let interactionURL = Bundle.main.url(forResource: "lionpet_interaction_atlas", withExtension: "png", subdirectory: "Animations") {
@@ -247,6 +254,8 @@ final class PetController: NSObject, NSApplicationDelegate {
         let now = ProcessInfo.processInfo.systemUptime
         let dt = min(max(now - lastTick, 0), 1.0 / 15.0)
         lastTick = now
+        emotionEngine.advance(by: dt)
+        updateDesktopAwareness()
         guard let screen = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame else { return }
 
         if !isDragging {
@@ -312,14 +321,14 @@ final class PetController: NSObject, NSApplicationDelegate {
         }
         if selectedFrames.indices.contains(clip.row),
            selectedFrames[clip.row].indices.contains(frameIndex) {
-            petView.facingRight = facingRight
             petView.currentFrame = selectedFrames[clip.row][frameIndex]
-            petView.needsDisplay = true
-        } else if clip.sheet == .interactions {
-            // Missing optional asset: show the original idle frame rather than a blank window.
+        } else if frames.indices.contains(0), frames[0].indices.contains(0) {
             petView.currentFrame = frames[0][0]
-            petView.needsDisplay = true
+        } else {
+            petView.currentFrame = nil
         }
+        petView.facingRight = facingRight
+        petView.needsDisplay = true
     }
 
     private func visualState(for emotion: PetEmotion) -> CharacterState {
@@ -390,6 +399,7 @@ final class PetController: NSObject, NSApplicationDelegate {
     }
 
     private func triggerHappy() {
+        emotionEngine.petTapped()
         velocityX = 0
         transition(to: .happy, duration: 1.6)
     }

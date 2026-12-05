@@ -65,20 +65,17 @@ This creates and opens `build/LionPet.app`. Use `./build_app.sh --no-open` in CI
 - Drag to reposition it.
 - Use the 🦁 menu-bar item to toggle Chase Cursor, Sleep, Jump, Reset Position or Quit.
 
-## Interaction animation atlas
+## New artwork (currently removed / pending regeneration)
 
-The generated interaction atlas is an 8-column × 5-row PNG (40 × 40 pixels per frame), stored at:
+All previous committed sprite-sheet artwork has been removed from this branch. The application can launch without art and shows a temporary native lion symbol until new transparent PNG sheets are supplied.
 
-`Resources/Animations/lionpet_interaction_atlas.png`
+Generate and install the three new sprite sheets exactly as described in [ANIMATION_ASSET_SPEC.md](ANIMATION_ASSET_SPEC.md):
 
-Rows, in order:
-1. Scruff carry
-2. Body grab
-3. Falling
-4. Dizzy / stunned
-5. Landing
+- `Resources/spritesheet.png` — 4 columns × 6 rows, 128 px cells (512 × 768)
+- `Resources/Animations/lionpet_interaction_atlas.png` — 8 columns × 5 rows, 128 px cells (1024 × 640)
+- `Resources/Animations/lionpet_emotions_atlas.png` — 8 columns × 4 rows, 128 px cells (1024 × 512)
 
-The application loads this atlas when present. The compact PNG is stored in Git as `lionpet_interaction_atlas.png.base64`; the macOS build script decodes it automatically and bundles the PNG. The decoded PNG is ignored by Git to avoid duplicate binary copies.
+Use RGBA PNGs with real transparency. Keep exact filenames, dimensions, frame order and folders. The macOS build does not require any of these files while artwork is being generated.
 
 ## Build status
 
