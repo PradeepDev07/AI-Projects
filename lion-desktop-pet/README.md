@@ -76,9 +76,7 @@ Rows, in order:
 4. Dizzy / stunned
 5. Landing
 
-The application loads this atlas when present. Until the PNG is added, the original pet remains usable and interaction states use the idle-frame fallback. The build script automatically bundles the atlas when the file exists.
-
-Download the prepared atlas from the conversation attachment and place it at the path above before building.
+The application loads this atlas when present. The compact PNG is stored in Git as `lionpet_interaction_atlas.png.base64`; the macOS build script decodes it automatically and bundles the PNG. The decoded PNG is ignored by Git to avoid duplicate binary copies.
 
 ## Build status
 
