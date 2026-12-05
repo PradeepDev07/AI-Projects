@@ -3,7 +3,7 @@ import Foundation
 enum CharacterState: String, CaseIterable {
     case idle, walk, run, jump, sleep, happy, chase, curious, excited, pouty, startled
     case scruffCarry, bodyGrab, fall, dizzy, land
-    case windowWalk, windowHop, perch
+    case windowWalk, windowHop, perch, wake
 }
 
 final class CharacterStateMachine {
