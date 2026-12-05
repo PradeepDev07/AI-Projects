@@ -17,7 +17,9 @@ swiftc -O \
   "$ROOT/Sources/Animation/"*.swift \
   -o "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 
-cp "$ROOT/Resources/spritesheet.png" "$APP_BUNDLE/Contents/Resources/spritesheet.png"
+if [[ -f "$ROOT/Resources/spritesheet.png" ]]; then
+  cp "$ROOT/Resources/spritesheet.png" "$APP_BUNDLE/Contents/Resources/spritesheet.png"
+fi
 if [[ -f "$ROOT/Resources/Animations/lionpet_interaction_atlas.png" ]]; then
   cp "$ROOT/Resources/Animations/lionpet_interaction_atlas.png" "$APP_BUNDLE/Contents/Resources/Animations/lionpet_interaction_atlas.png"
 fi
