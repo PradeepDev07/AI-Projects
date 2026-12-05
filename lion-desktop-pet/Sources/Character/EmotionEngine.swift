@@ -1,5 +1,16 @@
 import Foundation
 
+enum PetEmotion: String, CaseIterable {
+    case calm
+    case curious
+    case happy
+    case excited
+    case pouty
+    case sleepy
+    case startled
+    case dizzy
+}
+
 struct PetPersonalitySnapshot {
     let emotion: PetEmotion
     let level: Int
