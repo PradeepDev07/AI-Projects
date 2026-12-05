@@ -100,7 +100,7 @@ final class EmotionEngine {
     }
 
     func petReleased(afterFallDistance distance: Double) {
-        if distance >= 260 {
+        if distance >= 380 {
             happiness = max(0, happiness - 0.08)
             set(.dizzy, for: 1.4)
         } else {
