@@ -54,6 +54,8 @@ bundle_asset "$ROOT/Resources/Animations/lionpet_interaction_atlas.png" \
   "$APP_BUNDLE/Contents/Resources/Animations/lionpet_interaction_atlas.png" 1024 640 "interaction atlas"
 bundle_asset "$ROOT/Resources/Animations/lionpet_emotions_atlas.png" \
   "$APP_BUNDLE/Contents/Resources/Animations/lionpet_emotions_atlas.png" 1024 512 "emotion atlas"
+bundle_asset "$ROOT/Resources/Animations/lionpet_rewards_atlas.png" \
+  "$APP_BUNDLE/Contents/Resources/Animations/lionpet_rewards_atlas.png" 1024 512 "reward atlas"
 
 
 cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
@@ -72,7 +74,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
 PLIST
 
 echo "Built $APP_BUNDLE"
-echo "Sprite sheets bundled: $ASSET_COUNT/3 (missing or invalid sheets use safe fallbacks)"
+echo "Sprite sheets bundled: $ASSET_COUNT/4 (missing or invalid sheets use safe fallbacks)"
 if [[ "${1:-}" != "--no-open" ]]; then
   open "$APP_BUNDLE"
 fi
