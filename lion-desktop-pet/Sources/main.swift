@@ -113,6 +113,22 @@ final class PetController: NSObject, NSApplicationDelegate {
     private var nextJumpAllowedAt: TimeInterval = 0
     private var nextRunAllowedAt: TimeInterval = 0
     private var nextAutomaticSleepAllowedAt: TimeInterval = 0
+
+    // Window Buddy Mode is intentionally passive: it observes active apps and
+    // window frames but never reads or changes another app's content.
+    private let windowBuddyTracker = WindowBuddyTracker()
+    private var windowBuddyEnabled = true
+    private var windowBuddyMenuItem: NSMenuItem!
+    private var windowBuddyTarget: WindowBuddyTarget?
+    private var lastWindowBuddyRefresh: TimeInterval = 0
+    private var lastTrackedWindowIdentifier: String?
+    private var windowBuddyReactionUntil: TimeInterval = 0
+    private var nextPerchReactionAt: TimeInterval = 0
+    private var windowHopStart: CGPoint?
+    private var windowHopEnd: CGPoint?
+    private var windowHopElapsed: TimeInterval = 0
+    private var windowHopDuration: TimeInterval = 1
+
     private var lastTick = ProcessInfo.processInfo.systemUptime
 
     private var state: CharacterState { stateMachine.current }
@@ -210,6 +226,10 @@ final class PetController: NSObject, NSApplicationDelegate {
         chaseMenuItem = NSMenuItem(title: "Chase Cursor", action: #selector(toggleChase), keyEquivalent: "")
         chaseMenuItem.target = self
         menu.addItem(chaseMenuItem)
+        windowBuddyMenuItem = NSMenuItem(title: "Window Buddy Mode", action: #selector(toggleWindowBuddy), keyEquivalent: "")
+        windowBuddyMenuItem.target = self
+        windowBuddyMenuItem.state = .on
+        menu.addItem(windowBuddyMenuItem)
         let sleepItem = NSMenuItem(title: "Sleep", action: #selector(triggerSleep), keyEquivalent: "")
         sleepItem.target = self
         menu.addItem(sleepItem)
@@ -291,6 +311,10 @@ final class PetController: NSObject, NSApplicationDelegate {
             emotionEngine.advance(by: dt)
         }
         updateDesktopAwareness()
+        if windowBuddyEnabled && now - lastWindowBuddyRefresh >= 0.9 {
+            lastWindowBuddyRefresh = now
+            refreshWindowBuddyTarget(now: now)
+        }
         guard let screen = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame else { return }
 
         if !isDragging {
@@ -338,6 +362,8 @@ final class PetController: NSObject, NSApplicationDelegate {
                 }
             } else if chaseEnabled && state != .happy && state != .sleep {
                 updateChase()
+            } else if windowBuddyEnabled, let target = windowBuddyTarget, state != .sleep {
+                updateWindowBuddyMotion(dt: dt, now: now, target: target)
             } else if stateMachine.advance(by: dt) {
                 pickNextState()
             }
@@ -432,6 +458,108 @@ final class PetController: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func refreshWindowBuddyTarget(now: TimeInterval) {
+        guard let target = windowBuddyTracker.currentTarget() else {
+            windowBuddyTarget = nil
+            lastTrackedWindowIdentifier = nil
+            return
+        }
+
+        let changedWindow = target.identifier != lastTrackedWindowIdentifier
+        windowBuddyTarget = target
+        if changedWindow && !isDragging {
+            lastTrackedWindowIdentifier = target.identifier
+            windowHopStart = nil
+            windowHopEnd = nil
+            let curiousClip = AnimationLibrary.clip(for: .curious)
+            windowBuddyReactionUntil = now + curiousClip.playbackDuration + 0.25
+            transitionToOneShot(.curious, extraHold: 0.25)
+            windowBuddyMenuItem?.title = "Window Buddy Mode — \(target.applicationName)"
+            nextPerchReactionAt = now + Double.random(in: 16...24)
+        } else if !isDragging {
+            // Keep the destination fresh when the user moves or resizes a window.
+            windowBuddyTarget = target
+        }
+    }
+
+    private func updateWindowBuddyMotion(dt: TimeInterval, now: TimeInterval, target: WindowBuddyTarget) {
+        // Let petting and app-switch reactions finish before moving to the next perch.
+        switch state {
+        case .curious, .happy, .excited, .startled, .pouty:
+            if stateMachine.advance(by: dt) { windowBuddyReactionUntil = min(windowBuddyReactionUntil, now) }
+            if now < windowBuddyReactionUntil { return }
+        default:
+            break
+        }
+
+        if let start = windowHopStart, let end = windowHopEnd {
+            windowHopElapsed = min(windowHopDuration, windowHopElapsed + dt)
+            let progress = min(1, windowHopElapsed / max(0.01, windowHopDuration))
+            let eased = progress * progress * (3 - 2 * progress)
+            let arc = sin(progress * .pi) * 54
+            posX = start.x + (end.x - start.x) * eased
+            posY = start.y + (end.y - start.y) * eased + arc
+            facingRight = end.x >= start.x
+            window.setFrameOrigin(NSPoint(x: posX, y: posY))
+
+            if progress >= 1 {
+                posX = end.x
+                posY = end.y
+                windowHopStart = nil
+                windowHopEnd = nil
+                velocityX = 0
+                velocityY = 0
+                transition(to: .perch, duration: Double.random(in: 5...9))
+                nextPerchReactionAt = now + Double.random(in: 18...28)
+            }
+            return
+        }
+
+        let destination = target.perchOrigin(petSize: CGSize(width: petSize, height: petSize))
+        let dx = destination.x - posX
+        let dy = destination.y - posY
+        let distance = hypot(dx, dy)
+
+        if distance > 105 {
+            windowHopStart = CGPoint(x: posX, y: posY)
+            windowHopEnd = destination
+            windowHopElapsed = 0
+            windowHopDuration = min(1.5, max(0.65, TimeInterval(distance / 260)))
+            facingRight = dx >= 0
+            velocityX = 0
+            velocityY = 0
+            transition(to: .windowHop, duration: windowHopDuration)
+            return
+        }
+
+        if distance > 7 {
+            let step = min(distance, CGFloat(76 * dt))
+            posX += (dx / distance) * step
+            posY += (dy / distance) * step
+            facingRight = abs(dx) > 3 ? dx >= 0 : facingRight
+            velocityX = 0
+            if state != .windowWalk {
+                transition(to: .windowWalk, duration: nil)
+            }
+            window.setFrameOrigin(NSPoint(x: posX, y: posY))
+        } else {
+            posX = destination.x
+            posY = destination.y
+            velocityX = 0
+            velocityY = 0
+            if state != .perch {
+                transition(to: .perch, duration: Double.random(in: 5...9))
+                nextPerchReactionAt = now + Double.random(in: 18...28)
+            } else if now >= nextPerchReactionAt {
+                let curiousClip = AnimationLibrary.clip(for: .curious)
+                windowBuddyReactionUntil = now + curiousClip.playbackDuration + 0.25
+                transitionToOneShot(.curious, extraHold: 0.25)
+                nextPerchReactionAt = now + Double.random(in: 18...28)
+            }
+            window.setFrameOrigin(NSPoint(x: posX, y: posY))
+        }
+    }
+
     private func pickNextState() {
         let now = ProcessInfo.processInfo.systemUptime
         switch Int.random(in: 0..<100) {
@@ -479,7 +607,9 @@ final class PetController: NSObject, NSApplicationDelegate {
     private func triggerHappy() {
         emotionEngine.petTapped()
         velocityX = 0
-        transition(to: .happy, duration: 1.6)
+        let happyClip = AnimationLibrary.clip(for: .happy)
+        windowBuddyReactionUntil = ProcessInfo.processInfo.systemUptime + happyClip.playbackDuration + 0.25
+        transitionToOneShot(.happy, extraHold: 0.25)
     }
 
     private func clampHorizontalPosition(to screen: NSRect) {
@@ -507,6 +637,22 @@ final class PetController: NSObject, NSApplicationDelegate {
         if !chaseEnabled {
             velocityX = 0
             transition(to: .idle, duration: 1.5)
+        }
+    }
+
+    @objc private func toggleWindowBuddy() {
+        windowBuddyEnabled.toggle()
+        windowBuddyMenuItem.state = windowBuddyEnabled ? .on : .off
+        windowBuddyMenuItem.title = "Window Buddy Mode"
+        windowHopStart = nil
+        windowHopEnd = nil
+        if windowBuddyEnabled {
+            lastWindowBuddyRefresh = 0
+        } else {
+            windowBuddyTarget = nil
+            lastTrackedWindowIdentifier = nil
+            velocityX = 0
+            transition(to: .idle, duration: 1.2)
         }
     }
 
