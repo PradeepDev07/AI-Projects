@@ -66,7 +66,7 @@ struct EmotionEngineTests {
         precondition(tired.current == .calm,
                      "The pet should wake with a settled mood after recovering")
 
-        let leveling = new EmotionEngine()
+        let leveling = EmotionEngine()
         for _ in 0..<9 { leveling.petTapped() }
         precondition(leveling.level >= 2, "Repeated positive interaction should level up the pet")
         precondition(leveling.experienceToNextLevel == leveling.level * 100, "XP threshold should scale with level")
