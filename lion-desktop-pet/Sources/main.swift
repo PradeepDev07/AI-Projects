@@ -112,6 +112,7 @@ final class PetController: NSObject, NSApplicationDelegate {
     private var hasLaunchedJump = false
     private var nextJumpAllowedAt: TimeInterval = 0
     private var nextRunAllowedAt: TimeInterval = 0
+    private var nextAutomaticSleepAllowedAt: TimeInterval = 0
     private var lastTick = ProcessInfo.processInfo.systemUptime
 
     private var state: CharacterState { stateMachine.current }
@@ -464,7 +465,14 @@ final class PetController: NSObject, NSApplicationDelegate {
             transition(to: .curious, duration: Double.random(in: 1.1...1.8))
         default:
             velocityX = 0
-            transition(to: .sleep, duration: Double.random(in: 4...7))
+            if now >= nextAutomaticSleepAllowedAt {
+                // Give the pet a proper rest and avoid immediately repeating
+                // the sit-down / sleep / wake transition after a short nap.
+                nextAutomaticSleepAllowedAt = now + 75
+                transition(to: .sleep, duration: Double.random(in: 14...20))
+            } else {
+                transition(to: .idle, duration: Double.random(in: 1.8...3.0))
+            }
         }
     }
 
