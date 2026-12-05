@@ -4,6 +4,7 @@ enum CharacterState: String, CaseIterable {
     case idle, walk, run, jump, sleep, happy, chase, curious, excited, pouty, startled
     case scruffCarry, bodyGrab, fall, dizzy, land
     case windowWalk, windowHop, perch, wake
+    case eat, goldGift, levelUp, heartBurst
 }
 
 final class CharacterStateMachine {
