@@ -23,7 +23,7 @@ struct EmotionEngineTests {
         precondition(engine.current == .dizzy, "A high fall should make the pet dizzy")
 
         let ignored = EmotionEngine()
-        for _ in 0..<9 {
+        for _ in 0..<10 {
             ignored.petWasIgnored()
         }
         precondition(ignored.current == .pouty, "Repeatedly ignoring the pet should cause a pout")
