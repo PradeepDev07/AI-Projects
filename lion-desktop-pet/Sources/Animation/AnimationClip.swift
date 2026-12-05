@@ -12,13 +12,14 @@ struct AnimationClip {
     let frameCount: Int
     let framesPerSecond: Double
     let loops: Bool
-    /// When looping, keep the opening frames as a one-time entrance, then loop
-    /// from this frame onward. For normal clips this is zero.
+    /// Actual sprite-cell indices in playback order. This supports reverse
+    /// transitions such as waking up from the sleeping pose.
+    let frameIndices: [Int]
+    /// Loop target is an index into frameIndices, not the atlas row.
     let loopStartFrame: Int
 
-    /// Time from the first frame to the final frame (the final frame is then held).
     var playbackDuration: TimeInterval {
-        Double(max(0, frameCount - 1)) / framesPerSecond
+        Double(max(0, frameIndices.count - 1)) / framesPerSecond
     }
 
     init(
@@ -27,14 +28,19 @@ struct AnimationClip {
         frameCount: Int,
         framesPerSecond: Double,
         loops: Bool = true,
-        loopStartFrame: Int = 0
+        loopStartFrame: Int = 0,
+        frameIndices: [Int]? = nil
     ) {
         self.sheet = sheet
+        let validFrameCount = max(1, frameCount)
         self.row = row
-        self.frameCount = max(1, frameCount)
+        self.frameCount = validFrameCount
         self.framesPerSecond = max(0.1, framesPerSecond)
         self.loops = loops
-        self.loopStartFrame = min(max(0, loopStartFrame), self.frameCount - 1)
+        let validSequence = (frameIndices ?? Array(0..<validFrameCount))
+            .filter { $0 >= 0 && $0 < validFrameCount }
+        self.frameIndices = validSequence.isEmpty ? [0] : validSequence
+        self.loopStartFrame = min(max(0, loopStartFrame), self.frameIndices.count - 1)
     }
 }
 
@@ -51,6 +57,8 @@ enum AnimationLibrary {
         // Frame 0 sits down, frame 1 lowers into the bed, then only the two
         // resting poses (frames 2–3) loop as a subtle breathing cycle.
         case .sleep:       return AnimationClip(row: 4, frameCount: 4, framesPerSecond: 0.75, loops: true, loopStartFrame: 2)
+        // Reverse the sleep row once for a soft wake-up gesture.
+        case .wake:        return AnimationClip(row: 4, frameCount: 4, framesPerSecond: 3, loops: false, frameIndices: [3, 2, 1, 0])
         case .happy:       return AnimationClip(row: 5, frameCount: 4, framesPerSecond: 6, loops: false)
         case .scruffCarry: return AnimationClip(sheet: .interactions, row: 0, frameCount: 8, framesPerSecond: 8, loops: false)
         case .bodyGrab:    return AnimationClip(sheet: .interactions, row: 1, frameCount: 8, framesPerSecond: 8, loops: false)
