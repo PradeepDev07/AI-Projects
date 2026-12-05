@@ -18,15 +18,40 @@ swiftc -O \
   "$ROOT/Sources/Animation/"*.swift \
   -o "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 
-if [[ -f "$ROOT/Resources/spritesheet.png" ]]; then
-  cp "$ROOT/Resources/spritesheet.png" "$APP_BUNDLE/Contents/Resources/spritesheet.png"
-fi
-if [[ -f "$ROOT/Resources/Animations/lionpet_interaction_atlas.png" ]]; then
-  cp "$ROOT/Resources/Animations/lionpet_interaction_atlas.png" "$APP_BUNDLE/Contents/Resources/Animations/lionpet_interaction_atlas.png"
-fi
-if [[ -f "$ROOT/Resources/Animations/lionpet_emotions_atlas.png" ]]; then
-  cp "$ROOT/Resources/Animations/lionpet_emotions_atlas.png" "$APP_BUNDLE/Contents/Resources/Animations/lionpet_emotions_atlas.png"
-fi
+ASSET_COUNT=0
+
+bundle_asset() {
+  local source="$1"
+  local destination="$2"
+  local expected_width="$3"
+  local expected_height="$4"
+  local label="$5"
+
+  if [[ ! -f "$source" ]]; then
+    echo "INFO: $label missing; native placeholder/fallback will be used."
+    return 0
+  fi
+
+  local dimensions
+  dimensions="$(sips -g pixelWidth -g pixelHeight "$source" 2>/dev/null | awk '/pixelWidth/ { w=$2 } /pixelHeight/ { h=$2 } END { print w "x" h }')"
+  if [[ "$dimensions" != "${expected_width}x${expected_height}" ]]; then
+    echo "WARNING: $label has dimensions $dimensions; expected ${expected_width}x${expected_height}. Skipping it."
+    return 0
+  fi
+
+  mkdir -p "$(dirname "$destination")"
+  cp "$source" "$destination"
+  ASSET_COUNT=$((ASSET_COUNT + 1))
+  echo "Bundled $label ($dimensions)."
+}
+
+bundle_asset "$ROOT/Resources/spritesheet.png" \
+  "$APP_BUNDLE/Contents/Resources/spritesheet.png" 512 768 "main sprite sheet"
+bundle_asset "$ROOT/Resources/Animations/lionpet_interaction_atlas.png" \
+  "$APP_BUNDLE/Contents/Resources/Animations/lionpet_interaction_atlas.png" 1024 640 "interaction atlas"
+bundle_asset "$ROOT/Resources/Animations/lionpet_emotions_atlas.png" \
+  "$APP_BUNDLE/Contents/Resources/Animations/lionpet_emotions_atlas.png" 1024 512 "emotion atlas"
+
 
 cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -43,7 +68,8 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-echo "Built $APP_BUNDLE (artwork is optional; native placeholder used when sheets are absent)"
+echo "Built $APP_BUNDLE"
+echo "Sprite sheets bundled: $ASSET_COUNT/3 (missing or invalid sheets use safe fallbacks)"
 if [[ "${1:-}" != "--no-open" ]]; then
   open "$APP_BUNDLE"
 fi
