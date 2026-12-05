@@ -1,0 +1,63 @@
+name: Build LionPet for macOS
+
+on:
+  push:
+    paths:
+      - "lion-desktop-pet/**"
+      - ".github/workflows/lionpet-macos.yml"
+  pull_request:
+    paths:
+      - "lion-desktop-pet/**"
+      - ".github/workflows/lionpet-macos.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile LionPet (Apple Silicon)
+    runs-on: macos-14
+    defaults:
+      run:
+        working-directory: lion-desktop-pet
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install sprite preparation dependency
+        run: python -m pip install --upgrade pip Pillow
+
+      - name: Prepare sprite sheet
+        run: |
+          if [ ! -f "Pixel Lion Cub Animation Sprite Sheet.png" ]; then
+            echo "::error::Add 'Pixel Lion Cub Animation Sprite Sheet.png' to lion-desktop-pet/ or commit Resources/spritesheet.png."
+            exit 1
+          fi
+          python prepare_sprites.py
+
+      - name: Compile macOS app
+        run: |
+          chmod +x build_app.sh
+          ./build_app.sh --no-open
+
+      - name: Package application
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent build/LionPet.app LionPet-macOS-arm64.zip
+          shasum -a 256 LionPet-macOS-arm64.zip > LionPet-macOS-arm64.zip.sha256
+
+      - name: Upload downloadable app
+        uses: actions/upload-artifact@v4
+        with:
+          name: LionPet-macOS-arm64
+          path: |
+            lion-desktop-pet/LionPet-macOS-arm64.zip
+            lion-desktop-pet/LionPet-macOS-arm64.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
