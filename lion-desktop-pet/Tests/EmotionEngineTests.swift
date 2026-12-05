@@ -12,6 +12,15 @@ struct EmotionEngineTests {
         engine.advance(by: 2)
         precondition(engine.current == .calm, "Curiosity should settle after its timer")
 
+        let nearbyPet = EmotionEngine()
+        nearbyPet.cursorEnteredPersonalSpace()
+        nearbyPet.advance(by: 2.0)
+        precondition(nearbyPet.current == .curious,
+                     "The pet should remain curious while the cursor stays nearby")
+        nearbyPet.cursorLeftPersonalSpace()
+        precondition(nearbyPet.current == .calm,
+                     "The pet should settle after the cursor leaves")
+
         engine.petTapped()
         precondition(engine.current == .happy, "First pet should make the pet happy")
         precondition(engine.affection > 0.5, "Petting should increase affection")
