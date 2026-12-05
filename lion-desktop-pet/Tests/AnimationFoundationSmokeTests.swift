@@ -48,6 +48,8 @@ struct AnimationFoundationSmokeTests {
         let falling = AnimationLibrary.clip(for: .fall)
         precondition(falling.sheet == .interactions && falling.row == 2,
                      "Falling must map to interaction row 2")
+        precondition(!falling.loops && falling.playbackDuration > 0.7,
+                     "Falling must play once and hold its final pre-impact pose")
         let dizzy = AnimationLibrary.clip(for: .dizzy)
         precondition(dizzy.sheet == .interactions && dizzy.row == 3,
                      "Dizzy must map to interaction row 3")
