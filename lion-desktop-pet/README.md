@@ -97,7 +97,8 @@ Sources/
 │   └── PersonalityDashboard.swift
 ├── Character/
 │   ├── CharacterState.swift
-│   └── EmotionEngine.swift
+│   ├── EmotionEngine.swift
+│   └── WindowBuddyTracker.swift
 └── Animation/
     ├── AnimationClip.swift
     ├── SpriteAnimator.swift
