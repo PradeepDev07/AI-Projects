@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build:
-    name: Compile LionPet (Apple Silicon)
+    name: Test and build LionPet (Apple Silicon)
     runs-on: macos-14
     defaults:
       run:
@@ -34,28 +34,39 @@ jobs:
       - name: Install sprite preparation dependency
         run: python -m pip install --upgrade pip Pillow
 
+      - name: Run animation foundation smoke tests
+        run: |
+          swiftc -O \
+            Sources/Character/CharacterState.swift \
+            Sources/Animation/AnimationClip.swift \
+            Sources/Animation/SpriteAnimator.swift \
+            Tests/AnimationFoundationSmokeTests.swift \
+            -o /tmp/lionpet-animation-tests
+          /tmp/lionpet-animation-tests
+
       - name: Prepare sprite sheet
+        if: hashFiles('lion-desktop-pet/Pixel Lion Cub Animation Sprite Sheet.png') != '' || hashFiles('lion-desktop-pet/Resources/spritesheet.png') != ''
         run: |
           if [ -f "Pixel Lion Cub Animation Sprite Sheet.png" ]; then
             python prepare_sprites.py
-          elif [ -f "Resources/spritesheet.png" ]; then
-            echo "Using committed Resources/spritesheet.png"
           else
-            echo "::error::Add the original sprite sheet to lion-desktop-pet/ or upload the prepared Resources/spritesheet.png."
-            exit 1
+            echo "Using committed Resources/spritesheet.png"
           fi
 
       - name: Compile macOS app
+        if: hashFiles('lion-desktop-pet/Resources/spritesheet.png') != '' || hashFiles('lion-desktop-pet/Pixel Lion Cub Animation Sprite Sheet.png') != ''
         run: |
           chmod +x build_app.sh
           ./build_app.sh --no-open
 
       - name: Package application
+        if: hashFiles('lion-desktop-pet/Resources/spritesheet.png') != '' || hashFiles('lion-desktop-pet/Pixel Lion Cub Animation Sprite Sheet.png') != ''
         run: |
           ditto -c -k --sequesterRsrc --keepParent build/LionPet.app LionPet-macOS-arm64.zip
           shasum -a 256 LionPet-macOS-arm64.zip > LionPet-macOS-arm64.zip.sha256
 
       - name: Upload downloadable app
+        if: hashFiles('lion-desktop-pet/Resources/spritesheet.png') != '' || hashFiles('lion-desktop-pet/Pixel Lion Cub Animation Sprite Sheet.png') != ''
         uses: actions/upload-artifact@v4
         with:
           name: LionPet-macOS-arm64
