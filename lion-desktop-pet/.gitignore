@@ -3,6 +3,4 @@ build/
 __pycache__/
 .DS_Store
 Resources/spritesheet.png
-
 Resources/Animations/lionpet_interaction_atlas.png
-Resources/spritesheet.png
