@@ -122,6 +122,7 @@ final class PetController: NSObject, NSApplicationDelegate {
     private var windowBuddyTarget: WindowBuddyTarget?
     private var lastWindowBuddyRefresh: TimeInterval = 0
     private var lastTrackedWindowIdentifier: String?
+    private var pendingWindowReaction = false
     private var nextPerchReactionAt: TimeInterval = 0
     private var windowHopStart: CGPoint?
     private var windowHopEnd: CGPoint?
@@ -461,6 +462,12 @@ final class PetController: NSObject, NSApplicationDelegate {
         guard let target = windowBuddyTracker.currentTarget() else {
             windowBuddyTarget = nil
             lastTrackedWindowIdentifier = nil
+            pendingWindowReaction = false
+            if windowHopStart != nil {
+                windowHopStart = nil
+                windowHopEnd = nil
+                transition(to: .idle, duration: 1.0)
+            }
             return
         }
 
@@ -468,9 +475,9 @@ final class PetController: NSObject, NSApplicationDelegate {
         windowBuddyTarget = target
         if changedWindow && !isDragging {
             lastTrackedWindowIdentifier = target.identifier
-            windowHopStart = nil
-            windowHopEnd = nil
-            transitionToOneShot(.curious, extraHold: 0.25)
+            // Never interrupt a fall, jump, landing, nap or an in-progress hop.
+            // The arrival reaction plays as soon as the current action finishes.
+            pendingWindowReaction = true
             windowBuddyMenuItem?.title = "Window Buddy Mode — \(target.applicationName)"
             nextPerchReactionAt = now + Double.random(in: 16...24)
         } else if !isDragging {
@@ -487,6 +494,12 @@ final class PetController: NSObject, NSApplicationDelegate {
             guard stateMachine.advance(by: dt) else { return }
         default:
             break
+        }
+
+        if pendingWindowReaction && windowHopStart == nil {
+            pendingWindowReaction = false
+            transitionToOneShot(.curious, extraHold: 0.25)
+            return
         }
 
         if let start = windowHopStart, let end = windowHopEnd {
@@ -644,7 +657,10 @@ final class PetController: NSObject, NSApplicationDelegate {
         } else {
             windowBuddyTarget = nil
             lastTrackedWindowIdentifier = nil
+            pendingWindowReaction = false
             velocityX = 0
+            windowHopStart = nil
+            windowHopEnd = nil
             transition(to: .idle, duration: 1.2)
         }
     }
