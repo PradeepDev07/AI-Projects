@@ -27,7 +27,7 @@ final class SpriteAnimator {
             if currentFrame + 1 < clip.frameCount {
                 currentFrame += 1
             } else if clip.loops {
-                currentFrame = 0
+                currentFrame = clip.loopStartFrame
             } else {
                 currentFrame = clip.frameCount - 1
                 elapsed = 0
