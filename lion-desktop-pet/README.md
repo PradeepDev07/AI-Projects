@@ -117,7 +117,7 @@ Tests/
 
 ## Automated checks
 
-GitHub Actions on macOS compiles and runs the animation/state tests and emotion/progression tests, builds the app, then packages a ZIP and SHA-256 checksum as a workflow artifact.
+GitHub Actions on macOS compiles and runs the animation/state tests, emotion/progression tests and sprite-sheet edge-cropping test, builds the app, then packages a ZIP and SHA-256 checksum as a workflow artifact.
 
 ## Remaining work
 
