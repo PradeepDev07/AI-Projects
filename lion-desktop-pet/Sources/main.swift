@@ -204,6 +204,7 @@ final class PetController: NSObject, NSApplicationDelegate {
     private var windowBuddyEnabled = true
     private var windowBuddyMenuItem: NSMenuItem!
     private var windowBuddyTarget: WindowBuddyTarget?
+    private var windowSupportTarget: WindowBuddyTarget?
     private var lastWindowBuddyRefresh: TimeInterval = 0
     private var lastTrackedWindowIdentifier: String?
     private var pendingWindowReaction = false
@@ -364,6 +365,7 @@ final class PetController: NSObject, NSApplicationDelegate {
         hasLaunchedJump = false
         windowHopStart = nil
         windowHopEnd = nil
+        windowSupportTarget = nil
         emotionEngine.petGrabbed()
         transition(to: style == .scruff ? .scruffCarry : .bodyGrab)
     }
@@ -572,6 +574,19 @@ final class PetController: NSObject, NSApplicationDelegate {
     }
 
     private func refreshWindowBuddyTarget(now: TimeInterval) {
+        // The lion must not remain suspended when the exact window beneath its
+        // paws is closed, minimized, or otherwise removed from the on-screen list.
+        if let supportTarget = windowSupportTarget,
+           !windowBuddyTracker.isVisible(supportTarget),
+           !isDragging,
+           state != .fall,
+           state != .land,
+           state != .jump,
+           state != .windowHop {
+            beginFallFromLostWindow()
+            return
+        }
+
         guard let target = windowBuddyTracker.currentTarget() else {
             windowBuddyTarget = nil
             lastTrackedWindowIdentifier = nil
@@ -597,6 +612,22 @@ final class PetController: NSObject, NSApplicationDelegate {
             // Keep the destination fresh when the user moves or resizes a window.
             windowBuddyTarget = target
         }
+    }
+
+    private func beginFallFromLostWindow() {
+        guard !isDragging, state != .fall, state != .land else { return }
+
+        let floorY = window.screen?.visibleFrame.minY ?? NSScreen.main?.visibleFrame.minY ?? 0
+        fallStartY = posY
+        fallDistance = max(0, fallStartY - floorY)
+        velocityX = 0
+        velocityY = 0
+        jumpWindupRemaining = 0
+        hasLaunchedJump = false
+        windowHopStart = nil
+        windowHopEnd = nil
+        windowSupportTarget = nil
+        transition(to: .fall)
     }
 
     private func updateWindowBuddyMotion(dt: TimeInterval, now: TimeInterval, target: WindowBuddyTarget) {
@@ -632,6 +663,7 @@ final class PetController: NSObject, NSApplicationDelegate {
                 windowHopEnd = nil
                 velocityX = 0
                 velocityY = 0
+                windowSupportTarget = target
                 transition(to: .perch, duration: Double.random(in: 5...9))
                 nextPerchReactionAt = now + Double.random(in: 18...28)
             }
@@ -644,6 +676,7 @@ final class PetController: NSObject, NSApplicationDelegate {
         let distance = hypot(dx, dy)
 
         if distance > 105 {
+            windowSupportTarget = nil
             windowHopStart = CGPoint(x: posX, y: posY)
             windowHopEnd = destination
             windowHopElapsed = 0
@@ -662,6 +695,7 @@ final class PetController: NSObject, NSApplicationDelegate {
             facingRight = abs(dx) > 3 ? dx >= 0 : facingRight
             velocityX = 0
             if state != .windowWalk {
+                windowSupportTarget = target
                 transition(to: .windowWalk, duration: nil)
             }
             window.setFrameOrigin(NSPoint(x: posX, y: posY))
@@ -670,6 +704,7 @@ final class PetController: NSObject, NSApplicationDelegate {
             posY = destination.y
             velocityX = 0
             velocityY = 0
+            windowSupportTarget = target
             if state != .perch {
                 transition(to: .perch, duration: Double.random(in: 5...9))
                 nextPerchReactionAt = now + Double.random(in: 18...28)
@@ -772,6 +807,7 @@ final class PetController: NSObject, NSApplicationDelegate {
             lastWindowBuddyRefresh = 0
         } else {
             windowBuddyTarget = nil
+            windowSupportTarget = nil
             lastTrackedWindowIdentifier = nil
             pendingWindowReaction = false
             velocityX = 0
@@ -810,6 +846,7 @@ final class PetController: NSObject, NSApplicationDelegate {
         hasLaunchedJump = false
         windowHopStart = nil
         windowHopEnd = nil
+        windowSupportTarget = nil
         nextJumpAllowedAt = ProcessInfo.processInfo.systemUptime + 18
         emotionEngine.markPlaySession()
         transition(to: .jump)
@@ -826,6 +863,7 @@ final class PetController: NSObject, NSApplicationDelegate {
         hasLaunchedJump = false
         windowHopStart = nil
         windowHopEnd = nil
+        windowSupportTarget = nil
         window.setFrameOrigin(NSPoint(x: posX, y: posY))
         transition(to: .idle, duration: 1.5)
     }
