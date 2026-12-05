@@ -33,7 +33,10 @@ bundle_asset() {
   fi
 
   local dimensions
-  dimensions="$(sips -g pixelWidth -g pixelHeight "$source" 2>/dev/null | awk '/pixelWidth/ { w=$2 } /pixelHeight/ { h=$2 } END { print w "x" h }')"
+  if ! dimensions="$(sips -g pixelWidth -g pixelHeight "$source" 2>/dev/null | awk '/pixelWidth/ { w=$2 } /pixelHeight/ { h=$2 } END { print w "x" h }')"; then
+    echo "WARNING: $label could not be inspected; skipping it."
+    return 0
+  fi
   if [[ "$dimensions" != "${expected_width}x${expected_height}" ]]; then
     echo "WARNING: $label has dimensions $dimensions; expected ${expected_width}x${expected_height}. Skipping it."
     return 0
