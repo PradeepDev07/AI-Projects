@@ -462,7 +462,7 @@ final class PetController: NSObject, NSApplicationDelegate {
             }
         case 86..<94:
             velocityX = 0
-            transition(to: .curious, duration: Double.random(in: 1.1...1.8))
+            transitionToOneShot(.curious)
         default:
             velocityX = 0
             if now >= nextAutomaticSleepAllowedAt {
