@@ -4,6 +4,7 @@ enum AnimationSheet {
     case original
     case interactions
     case emotions
+    case rewards
 }
 
 struct AnimationClip {
@@ -48,7 +49,7 @@ struct AnimationClip {
 /// Interaction atlas: 8 columns x 5 rows (128px cells):
 /// scruff carry, body support, fall, dizzy recovery, landing.
 enum AnimationLibrary {
-    static func clip(for state: CharacterState) -> AnimationClip {
+    static func clip(for state: CharacterState, hasRewardsAtlas: Bool = true) -> AnimationClip {
         switch state {
         case .idle:        return AnimationClip(row: 0, frameCount: 4, framesPerSecond: 0.85)
         case .walk:        return AnimationClip(row: 1, frameCount: 4, framesPerSecond: 7)
@@ -75,6 +76,21 @@ enum AnimationLibrary {
         case .excited:     return AnimationClip(sheet: .emotions, row: 1, frameCount: 8, framesPerSecond: 6, loops: false)
         case .pouty:       return AnimationClip(sheet: .emotions, row: 2, frameCount: 8, framesPerSecond: 4, loops: false)
         case .startled:    return AnimationClip(sheet: .emotions, row: 3, frameCount: 8, framesPerSecond: 6, loops: false)
+        // Optional reward atlas rows: eat, gold gift, level-up, heart burst.
+        // Before the new artwork is installed, use the existing excited reaction.
+        case .eat, .goldGift, .levelUp, .heartBurst:
+            if hasRewardsAtlas {
+                let row: Int
+                switch state {
+                case .eat: row = 0
+                case .goldGift: row = 1
+                case .levelUp: row = 2
+                case .heartBurst: row = 3
+                default: row = 0
+                }
+                return AnimationClip(sheet: .rewards, row: row, frameCount: 8, framesPerSecond: 7, loops: false)
+            }
+            return AnimationClip(sheet: .emotions, row: 1, frameCount: 8, framesPerSecond: 6, loops: false)
         }
     }
 }
