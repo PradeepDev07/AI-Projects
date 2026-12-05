@@ -307,7 +307,7 @@ No text or visual separators. Output exactly 1024 × 512 pixels, 8 columns × 4 
 4. Save each PNG using the exact filename and folder specified above.
 5. Do not rename the files or put them in a different folder.
 6. Keep the generated original files outside the app bundle as your editable source copies too.
-7. Once all three sheets are in place, run the asset validation and build workflow. Do not resize or crop by eye; correct the grid first.
+7. Once the three core sheets are in place, run the asset validation and build workflow. Add the optional reward sheet whenever its artwork is ready. Do not resize or crop by eye; correct the grid first.
 
 ## Final asset checklist
 
@@ -316,4 +316,4 @@ No text or visual separators. Output exactly 1024 × 512 pixels, 8 columns × 4 
 - [ ] `Resources/Animations/lionpet_emotions_atlas.png` — 1024 × 512, 8 × 4
 - [ ] `Resources/Animations/lionpet_rewards_atlas.png` — 1024 × 512, 8 × 4 (optional until reward art is ready)
 
-All three PNGs must be RGBA with transparency. The program should not need code changes merely because you replace the artwork with a corrected version using the same filenames and grid.
+Every installed PNG must be RGBA with transparency. The program should not need code changes merely because you replace the artwork with a corrected version using the same filenames and grid.
