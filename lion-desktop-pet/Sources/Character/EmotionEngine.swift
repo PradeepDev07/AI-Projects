@@ -81,7 +81,13 @@ final class EmotionEngine {
     }
 
     func cursorLeftPersonalSpace() {
+        guard cursorIsNearby else { return }
         cursorIsNearby = false
+        // If the curiosity timer already elapsed while the cursor was nearby,
+        // settle immediately instead of leaving the pet curious indefinitely.
+        if emotionTimeRemaining == 0 && current == .curious {
+            settleMood()
+        }
     }
 
     func petTapped() {
