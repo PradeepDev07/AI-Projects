@@ -423,6 +423,7 @@ final class PetController: NSObject, NSApplicationDelegate {
                 _ = stateMachine.advance(by: dt)
                 if stateMachine.timeRemaining <= 0 && emotionEngine.energy >= 0.80 {
                     velocityX = 0
+                    emotionEngine.finishSleeping()
                     transitionToOneShot(.wake, extraHold: 0.12)
                 }
             } else if state == .wake {
