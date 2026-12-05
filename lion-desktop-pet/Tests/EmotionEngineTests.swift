@@ -41,9 +41,32 @@ struct EmotionEngineTests {
             ignored.petWasIgnored()
         }
         precondition(ignored.current == .pouty, "Repeatedly ignoring the pet should cause a pout")
+        ignored.advance(by: 4)
+        precondition(ignored.current == .calm,
+                     "A pout should end instead of becoming a permanent mood")
+        ignored.advance(by: 1)
+        precondition(ignored.current == .calm,
+                     "A high boredom value must respect the pout reaction cooldown")
 
+        let tired = EmotionEngine()
+        tired.advance(by: 700)
+        tired.advance(by: 4)
+        precondition(tired.current == .sleepy,
+                     "Low energy should settle into the sleepy mood")
+        let boredomBeforeRest = tired.boredom
+        let happinessBeforeRest = tired.happiness
+        tired.beginSleeping()
+        tired.recoverWhileSleeping(by: 60)
+        precondition(tired.energy >= 0.80,
+                     "A full rest interval should restore low energy")
+        precondition(tired.boredom < boredomBeforeRest,
+                     "Boredom should decrease while sleeping")
+        precondition(tired.happiness > happinessBeforeRest,
+                     "Happiness should recover during sleep")
+        precondition(tired.current == .calm,
+                     "The pet should wake with a settled mood after recovering")
 
-        let leveling = EmotionEngine()
+        let leveling = new EmotionEngine()
         for _ in 0..<9 { leveling.petTapped() }
         precondition(leveling.level >= 2, "Repeated positive interaction should level up the pet")
         precondition(leveling.experienceToNextLevel == leveling.level * 100, "XP threshold should scale with level")
