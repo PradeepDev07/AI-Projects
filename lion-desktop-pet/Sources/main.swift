@@ -278,6 +278,8 @@ final class PetController: NSObject, NSApplicationDelegate {
         velocityY = 0
         jumpWindupRemaining = 0
         hasLaunchedJump = false
+        windowHopStart = nil
+        windowHopEnd = nil
         emotionEngine.petGrabbed()
         transition(to: style == .scruff ? .scruffCarry : .bodyGrab)
     }
@@ -643,6 +645,9 @@ final class PetController: NSObject, NSApplicationDelegate {
         if !chaseEnabled {
             velocityX = 0
             transition(to: .idle, duration: 1.5)
+        } else {
+            windowHopStart = nil
+            windowHopEnd = nil
         }
     }
 
@@ -672,6 +677,8 @@ final class PetController: NSObject, NSApplicationDelegate {
         velocityY = 0
         jumpWindupRemaining = 0
         hasLaunchedJump = false
+        windowHopStart = nil
+        windowHopEnd = nil
         transition(to: .sleep, duration: 15)
     }
 
@@ -684,6 +691,8 @@ final class PetController: NSObject, NSApplicationDelegate {
         fallDistance = 0
         jumpWindupRemaining = 0.18
         hasLaunchedJump = false
+        windowHopStart = nil
+        windowHopEnd = nil
         nextJumpAllowedAt = ProcessInfo.processInfo.systemUptime + 18
         emotionEngine.markPlaySession()
         transition(to: .jump)
@@ -698,6 +707,8 @@ final class PetController: NSObject, NSApplicationDelegate {
         fallDistance = 0
         jumpWindupRemaining = 0
         hasLaunchedJump = false
+        windowHopStart = nil
+        windowHopEnd = nil
         window.setFrameOrigin(NSPoint(x: posX, y: posY))
         transition(to: .idle, duration: 1.5)
     }
