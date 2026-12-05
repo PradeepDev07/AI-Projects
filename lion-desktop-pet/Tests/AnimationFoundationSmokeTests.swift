@@ -119,6 +119,22 @@ struct AnimationFoundationSmokeTests {
                      "Wake-up must finish in the curled pose and hold")
         let happyClip = AnimationLibrary.clip(for: .happy)
         precondition(!happyClip.loops, "Happy reaction must not loop its bounce repeatedly")
-        print("LionPet animation foundation, interaction and emotion atlas tests passed.")
+
+        let eating = AnimationLibrary.clip(for: .eat)
+        precondition(eating.sheet == .rewards && eating.row == 0 && !eating.loops,
+                     "Eating must use reward atlas row zero as a one-shot")
+        let goldGift = AnimationLibrary.clip(for: .goldGift)
+        precondition(goldGift.sheet == .rewards && goldGift.row == 1 && !goldGift.loops,
+                     "Gold gift celebration must use reward atlas row one")
+        let levelUp = AnimationLibrary.clip(for: .levelUp)
+        precondition(levelUp.sheet == .rewards && levelUp.row == 2,
+                     "Level-up victory must use reward atlas row two")
+        let heartBurst = AnimationLibrary.clip(for: .heartBurst)
+        precondition(heartBurst.sheet == .rewards && heartBurst.row == 3,
+                     "Heart burst must use reward atlas row three")
+        let rewardFallback = AnimationLibrary.clip(for: .eat, hasRewardsAtlas: false)
+        precondition(rewardFallback.sheet == .emotions && rewardFallback.row == 1,
+                     "Reward animations must gracefully fall back before the new atlas is installed")
+        print("LionPet animation foundation, interaction, care and reward atlas tests passed.")
     }
 }
