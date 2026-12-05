@@ -1,0 +1,35 @@
+#!/bin/bash
+set -euo pipefail
+
+APP_NAME="LionPet"
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+BUILD_DIR="$ROOT/build"
+APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
+
+if [[ ! -f "$ROOT/Resources/spritesheet.png" ]]; then
+  echo "Missing Resources/spritesheet.png. Run: python3 prepare_sprites.py"
+  exit 1
+fi
+
+rm -rf "$APP_BUNDLE"
+mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
+swiftc -O "$ROOT/DesktopPet.swift" -o "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
+cp "$ROOT/Resources/spritesheet.png" "$APP_BUNDLE/Contents/Resources/spritesheet.png"
+
+cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleExecutable</key><string>$APP_NAME</string>
+  <key>CFBundleIdentifier</key><string>com.pradeepdev07.lionpet</string>
+  <key>CFBundleName</key><string>$APP_NAME</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+PLIST
+
+echo "Built $APP_BUNDLE"
+open "$APP_BUNDLE"
