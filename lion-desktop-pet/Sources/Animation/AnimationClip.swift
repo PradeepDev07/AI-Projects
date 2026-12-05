@@ -54,7 +54,9 @@ enum AnimationLibrary {
         case .happy:       return AnimationClip(row: 5, frameCount: 4, framesPerSecond: 6, loops: false)
         case .scruffCarry: return AnimationClip(sheet: .interactions, row: 0, frameCount: 8, framesPerSecond: 8, loops: false)
         case .bodyGrab:    return AnimationClip(sheet: .interactions, row: 1, frameCount: 8, framesPerSecond: 8, loops: false)
-        case .fall:        return AnimationClip(sheet: .interactions, row: 2, frameCount: 8, framesPerSecond: 9)
+        // Falling is a one-shot tumble. Hold the final pre-impact pose until
+        // physics reaches the floor instead of snapping back to frame zero.
+        case .fall:        return AnimationClip(sheet: .interactions, row: 2, frameCount: 8, framesPerSecond: 9, loops: false)
         case .dizzy:       return AnimationClip(sheet: .interactions, row: 3, frameCount: 8, framesPerSecond: 7, loops: false)
         case .land:        return AnimationClip(sheet: .interactions, row: 4, frameCount: 8, framesPerSecond: 10, loops: false)
         case .windowWalk:  return AnimationClip(row: 1, frameCount: 4, framesPerSecond: 6)
