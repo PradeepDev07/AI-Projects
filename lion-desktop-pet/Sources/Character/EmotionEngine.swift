@@ -94,7 +94,7 @@ final class EmotionEngine {
     private let defaults: UserDefaults
     private let storagePrefix = "LionPet.Progress."
 
-    private var counterDayKey = Self.dayKey()
+    private var counterDayKey = EmotionEngine.dayKey()
     private var tapExperienceToday = 0
     private var tapGoldToday = 0
     private var cursorExperienceToday = 0
