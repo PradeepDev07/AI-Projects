@@ -13,18 +13,30 @@ struct AnimationFoundationSmokeTests {
 
         let animator = SpriteAnimator()
         precondition(animator.advance(state: .walk, by: 0) == 0, "Animation must start at frame zero")
-        precondition(animator.advance(state: .walk, by: 0.13) == 1, "Walk animation did not advance")
-        precondition(animator.advance(state: .walk, by: 0.40) == 0, "Looping animation did not wrap")
+        let walkFPS = AnimationLibrary.clip(for: .walk).framesPerSecond
+        precondition(animator.advance(state: .walk, by: 1.0 / walkFPS + 0.01) == 1,
+                     "Walk animation did not advance")
+        precondition(animator.advance(state: .walk, by: 3.0 / walkFPS + 0.01) == 0,
+                     "Looping walk animation did not wrap")
 
-        _ = animator.advance(state: .sleep, by: 0)
-        precondition(animator.advance(state: .sleep, by: 4.0) == 3, "Non-looping sleep animation must clamp")
+        let sleepClipForPlayback = AnimationLibrary.clip(for: .sleep)
+        let sleepAnimator = SpriteAnimator()
+        _ = sleepAnimator.advance(state: .sleep, by: 0)
+        let sleepFrameDuration = 1.0 / sleepClipForPlayback.framesPerSecond
+        precondition(sleepClipForPlayback.loops, "Sleep breathing animation must loop")
+        precondition(sleepAnimator.advance(state: .sleep, by: sleepFrameDuration * 3 + 0.001) == 3,
+                     "Sleep animation did not reach its last frame")
+        precondition(sleepAnimator.advance(state: .sleep, by: sleepFrameDuration + 0.001) == 0,
+                     "Sleep animation did not loop cleanly")
 
         let carry = AnimationLibrary.clip(for: .scruffCarry)
         precondition(carry.sheet == .interactions && carry.row == 0 && carry.frameCount == 8,
                      "Scruff carry must map to interaction row 0")
+        precondition(!carry.loops, "Scruff carry must settle on its held pose")
         let bodyGrab = AnimationLibrary.clip(for: .bodyGrab)
         precondition(bodyGrab.sheet == .interactions && bodyGrab.row == 1 && bodyGrab.frameCount == 8,
                      "Body grab must map to interaction row 1")
+        precondition(!bodyGrab.loops, "Body grab must not restart the lift gesture")
         let falling = AnimationLibrary.clip(for: .fall)
         precondition(falling.sheet == .interactions && falling.row == 2,
                      "Falling must map to interaction row 2")
@@ -34,6 +46,9 @@ struct AnimationFoundationSmokeTests {
         let landing = AnimationLibrary.clip(for: .land)
         precondition(landing.sheet == .interactions && landing.row == 4,
                      "Landing must map to interaction row 4")
+        precondition(!landing.loops, "Landing must play once")
+        precondition(abs(landing.playbackDuration - 0.7) < 0.0001,
+                     "Landing timer must cover the complete eight-frame clip")
 
         let curious = AnimationLibrary.clip(for: .curious)
         precondition(curious.sheet == .emotions && curious.row == 0 && curious.frameCount == 8,
@@ -50,13 +65,19 @@ struct AnimationFoundationSmokeTests {
 
 
         let runClip = AnimationLibrary.clip(for: .run)
-        precondition(runClip.row == 2 && runClip.framesPerSecond == 9,
+        precondition(runClip.row == 2 && runClip.framesPerSecond == 8,
                      "Run animation must use its tuned four-frame cycle")
         let jumpClip = AnimationLibrary.clip(for: .jump)
-        precondition(jumpClip.row == 3 && jumpClip.frameCount == 4,
-                     "Jump must use the dedicated jump row")
+        precondition(jumpClip.row == 3 && jumpClip.frameCount == 4 && !jumpClip.loops,
+                     "Jump must use the dedicated one-shot jump row")
+        let jumpAnimator = SpriteAnimator()
+        _ = jumpAnimator.advance(state: .jump, by: 0)
+        precondition(jumpAnimator.advance(state: .jump, by: jumpClip.playbackDuration + 1) == 3,
+                     "Jump animation must hold its final descent frame")
         let sleepClip = AnimationLibrary.clip(for: .sleep)
         precondition(sleepClip.loops, "Sleep breathing animation must loop")
+        let happyClip = AnimationLibrary.clip(for: .happy)
+        precondition(!happyClip.loops, "Happy reaction must not loop its bounce repeatedly")
         print("LionPet animation foundation, interaction and emotion atlas tests passed.")
     }
 }
