@@ -13,7 +13,13 @@ fi
 
 rm -rf "$APP_BUNDLE"
 mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
-swiftc -O "$ROOT/DesktopPet.swift" -o "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
+
+swiftc -O \
+  "$ROOT/Sources/main.swift" \
+  "$ROOT/Sources/Character/"*.swift \
+  "$ROOT/Sources/Animation/"*.swift \
+  -o "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
+
 cp "$ROOT/Resources/spritesheet.png" "$APP_BUNDLE/Contents/Resources/spritesheet.png"
 
 cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
