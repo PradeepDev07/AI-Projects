@@ -44,13 +44,13 @@ struct AnimationClip {
 enum AnimationLibrary {
     static func clip(for state: CharacterState) -> AnimationClip {
         switch state {
-        case .idle:        return AnimationClip(row: 0, frameCount: 4, framesPerSecond: 4)
+        case .idle:        return AnimationClip(row: 0, frameCount: 4, framesPerSecond: 0.85)
         case .walk:        return AnimationClip(row: 1, frameCount: 4, framesPerSecond: 7)
         case .run, .chase: return AnimationClip(row: 2, frameCount: 4, framesPerSecond: 8)
         case .jump:        return AnimationClip(row: 3, frameCount: 4, framesPerSecond: 4.5, loops: false)
         // Frame 0 sits down, frame 1 lowers into the bed, then only the two
         // resting poses (frames 2–3) loop as a subtle breathing cycle.
-        case .sleep:       return AnimationClip(row: 4, frameCount: 4, framesPerSecond: 1.8, loops: true, loopStartFrame: 2)
+        case .sleep:       return AnimationClip(row: 4, frameCount: 4, framesPerSecond: 0.75, loops: true, loopStartFrame: 2)
         case .happy:       return AnimationClip(row: 5, frameCount: 4, framesPerSecond: 6, loops: false)
         case .scruffCarry: return AnimationClip(sheet: .interactions, row: 0, frameCount: 8, framesPerSecond: 8, loops: false)
         case .bodyGrab:    return AnimationClip(sheet: .interactions, row: 1, frameCount: 8, framesPerSecond: 8, loops: false)
@@ -59,7 +59,7 @@ enum AnimationLibrary {
         case .land:        return AnimationClip(sheet: .interactions, row: 4, frameCount: 8, framesPerSecond: 10, loops: false)
         case .windowWalk:  return AnimationClip(row: 1, frameCount: 4, framesPerSecond: 6)
         case .windowHop:   return AnimationClip(row: 3, frameCount: 4, framesPerSecond: 5, loops: false)
-        case .perch:       return AnimationClip(row: 0, frameCount: 4, framesPerSecond: 2.5)
+        case .perch:       return AnimationClip(row: 0, frameCount: 4, framesPerSecond: 0.85)
         // Punctuation/attention marks are a one-time reaction, not an idle loop.
         case .curious:     return AnimationClip(sheet: .emotions, row: 0, frameCount: 8, framesPerSecond: 5, loops: false)
         case .excited:     return AnimationClip(sheet: .emotions, row: 1, frameCount: 8, framesPerSecond: 6, loops: false)
