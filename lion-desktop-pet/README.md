@@ -14,6 +14,10 @@ A native macOS desktop companion built with Swift and AppKit. LionPet lives abov
 - Horizontal movement during jumps and screen-edge clamping
 - Drag-and-release fall physics
 - Optional sprite atlases with fallback behavior when an atlas is missing
+- Window Buddy Mode: notices active macOS apps and visible app windows
+- Walks along a window edge or performs a small hop to perch on the active window
+- Pauses on a window, occasionally glances around, and reacts to app switches
+- Window Buddy Mode can be enabled or disabled from the menu-bar menu
 
 ### Personality and progression
 - Moods: calm, curious, happy, excited, pouty, sleepy, startled and dizzy
@@ -25,6 +29,10 @@ A native macOS desktop companion built with Swift and AppKit. LionPet lives abov
 - A live **Personality & Levels** dashboard is available from the menu-bar icon
 
 The dashboard displays current mood, level, XP progress, affection, happiness, energy and boredom. The emotion model is separate from sprite artwork, so its logic can be tested before the new animation sheets are installed. Progress is currently in-memory and resets when the app quits; persistent saves are a remaining task.
+
+### Window Buddy Mode and privacy
+
+Window Buddy uses macOS application activation notifications and the public on-screen window list to read only the active app's name and visible window geometry. It does not read window text, screenshots, keystrokes or document contents, and the first version does not request Accessibility permission. The lion moves its own transparent window; it does not resize, move or control other applications. Turn Window Buddy Mode off from the menu-bar menu at any time.
 
 ## Animation artwork
 
@@ -76,7 +84,8 @@ This creates and opens `build/LionPet.app`. To build without launching:
 - **Click** the lion to pet it and increase affection/XP.
 - **Drag** the lion to carry it; release starts the fall/landing sequence.
 - Move the cursor near the lion to trigger curiosity.
-- Use the menu-bar lion icon for Chase Cursor, Sleep, Jump, Reset Position and Quit.
+- **Window Buddy Mode** is enabled by default. The lion reacts when you switch apps and gently hops or walks to perch on the active app's visible window.
+- Use the menu-bar lion icon to toggle Window Buddy Mode, Chase Cursor, Sleep, Jump, Reset Position and Quit.
 - Choose **Personality & Levels…** from the menu to inspect mood and progression.
 
 ## Project structure
@@ -109,3 +118,4 @@ GitHub Actions on macOS compiles and runs the animation/state tests and emotion/
 - Persist level, XP and personality values between launches.
 - Add configurable personality and movement settings.
 - Improve multi-monitor movement and complete end-to-end visual QA.
+- Add optional Accessibility-backed interactions only with explicit user consent.
