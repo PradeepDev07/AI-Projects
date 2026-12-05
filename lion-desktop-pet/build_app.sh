@@ -32,4 +32,6 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
 PLIST
 
 echo "Built $APP_BUNDLE"
-open "$APP_BUNDLE"
+if [[ "${1:-}" != "--no-open" ]]; then
+  open "$APP_BUNDLE"
+fi
