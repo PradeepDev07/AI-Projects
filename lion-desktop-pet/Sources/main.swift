@@ -148,7 +148,7 @@ final class PetController: NSObject, NSApplicationDelegate {
         guard let url = Bundle.main.url(forResource: "spritesheet", withExtension: "png") else { return false }
         do {
             frames = try SpriteSheetLoader.load(url: url, columns: 4, rows: 6)
-            if let interactionURL = Bundle.main.url(forResource: "lionpet_interaction_atlas", withExtension: "png") {
+            if let interactionURL = Bundle.main.url(forResource: "lionpet_interaction_atlas", withExtension: "png", subdirectory: "Animations") {
                 interactionFrames = try SpriteSheetLoader.load(url: interactionURL, columns: 8, rows: 5)
                 NSLog("LionPet: loaded 5 interaction animations.")
             } else {
