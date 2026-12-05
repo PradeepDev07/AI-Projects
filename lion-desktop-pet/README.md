@@ -13,6 +13,7 @@ A native macOS desktop companion built with Swift and AppKit. LionPet lives abov
 - Idle, walk, run, jump, sleep, happy, carry, fall, dizzy and landing states
 - Independent frame timing per animation clip
 - Sleep plays its sit-down transition once, then loops only the two resting/breathing frames
+- Waking reverses the sleep frames once before returning to the standing idle animation
 - Falling plays once and holds its pre-impact pose until physics lands
 - Sprite slicing trims a small transparent safety margin from each cell to suppress neighboring-frame edge fragments
 - Horizontal movement during jumps and screen-edge clamping
