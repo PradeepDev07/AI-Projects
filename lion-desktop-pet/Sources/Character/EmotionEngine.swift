@@ -368,8 +368,6 @@ final class EmotionEngine {
     private func settleMood() {
         if energy <= sleepyThreshold {
             current = .sleepy
-        } else if hunger >= 0.88 || boredom >= boredomThreshold {
-            current = .pouty
         } else if cursorIsNearby {
             current = .curious
         } else {
