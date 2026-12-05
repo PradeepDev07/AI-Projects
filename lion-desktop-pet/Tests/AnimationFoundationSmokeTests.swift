@@ -24,10 +24,18 @@ struct AnimationFoundationSmokeTests {
         _ = sleepAnimator.advance(state: .sleep, by: 0)
         let sleepFrameDuration = 1.0 / sleepClipForPlayback.framesPerSecond
         precondition(sleepClipForPlayback.loops, "Sleep breathing animation must loop")
-        precondition(sleepAnimator.advance(state: .sleep, by: sleepFrameDuration * 3 + 0.001) == 3,
-                     "Sleep animation did not reach its last frame")
-        precondition(sleepAnimator.advance(state: .sleep, by: sleepFrameDuration + 0.001) == 0,
-                     "Sleep animation did not loop cleanly")
+        precondition(sleepClipForPlayback.loopStartFrame == 2,
+                     "Sleep must play its sit-down frames once before resting")
+        precondition(sleepAnimator.advance(state: .sleep, by: sleepFrameDuration + 0.001) == 1,
+                     "Sleep sit-down transition did not advance")
+        precondition(sleepAnimator.advance(state: .sleep, by: sleepFrameDuration + 0.001) == 2,
+                     "Sleep did not reach its resting pose")
+        precondition(sleepAnimator.advance(state: .sleep, by: sleepFrameDuration + 0.001) == 3,
+                     "Sleep breathing animation did not reach its second resting pose")
+        precondition(sleepAnimator.advance(state: .sleep, by: sleepFrameDuration + 0.001) == 2,
+                     "Sleep must loop between resting frames, not replay sit-down")
+        precondition(sleepAnimator.advance(state: .sleep, by: sleepFrameDuration + 0.001) == 3,
+                     "Sleep breathing loop did not remain in its resting poses")
 
         let carry = AnimationLibrary.clip(for: .scruffCarry)
         precondition(carry.sheet == .interactions && carry.row == 0 && carry.frameCount == 8,
@@ -53,12 +61,20 @@ struct AnimationFoundationSmokeTests {
         let curious = AnimationLibrary.clip(for: .curious)
         precondition(curious.sheet == .emotions && curious.row == 0 && curious.frameCount == 8,
                      "Curious must map to emotion row 0")
+        precondition(!curious.loops, "Curious punctuation reaction must play only once")
+        let curiousAnimator = SpriteAnimator()
+        _ = curiousAnimator.advance(state: .curious, by: 0)
+        precondition(curiousAnimator.advance(state: .curious, by: 10) == 7,
+                     "Curious reaction must settle on its final calm pose")
+        precondition(curiousAnimator.advance(state: .curious, by: 1) == 7,
+                     "Curious reaction must not restart after reaching its final pose")
         let excited = AnimationLibrary.clip(for: .excited)
         precondition(excited.sheet == .emotions && excited.row == 1,
                      "Excited must map to emotion row 1")
         let pouty = AnimationLibrary.clip(for: .pouty)
         precondition(pouty.sheet == .emotions && pouty.row == 2,
                      "Pouty must map to emotion row 2")
+        precondition(!pouty.loops, "Pouty huff reaction must not repeat continuously")
         let startled = AnimationLibrary.clip(for: .startled)
         precondition(startled.sheet == .emotions && startled.row == 3,
                      "Startled must map to emotion row 3")
