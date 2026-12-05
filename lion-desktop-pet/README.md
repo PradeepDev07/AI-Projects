@@ -8,6 +8,7 @@ A native macOS desktop companion built with Swift and AppKit. LionPet lives abov
 
 ### Character and animation
 - Borderless, transparent, floating desktop window
+- Pixel-accurate sprite hit testing lets clicks pass through transparent areas to apps underneath
 - Separate character state machine and sprite animator
 - Idle, walk, run, jump, sleep, happy, carry, fall, dizzy and landing states
 - Independent frame timing per animation clip
