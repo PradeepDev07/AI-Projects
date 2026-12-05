@@ -504,9 +504,9 @@ final class PetController: NSObject, NSApplicationDelegate {
 
         if let start = windowHopStart, let end = windowHopEnd {
             windowHopElapsed = min(windowHopDuration, windowHopElapsed + dt)
-            let progress = min(1, windowHopElapsed / max(0.01, windowHopDuration))
+            let progress = CGFloat(min(1, windowHopElapsed / max(0.01, windowHopDuration)))
             let eased = progress * progress * (3 - 2 * progress)
-            let arc = sin(progress * .pi) * 54
+            let arc = CGFloat(sin(Double(progress) * Double.pi) * 54)
             posX = start.x + (end.x - start.x) * eased
             posY = start.y + (end.y - start.y) * eased + arc
             facingRight = end.x >= start.x
