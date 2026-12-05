@@ -15,6 +15,11 @@ if [[ -f "$ROOT/Resources/Animations/lionpet_interaction_atlas.png.base64" ]]; t
   base64 -D -i "$ROOT/Resources/Animations/lionpet_interaction_atlas.png.base64" -o "$ROOT/Resources/Animations/lionpet_interaction_atlas.png"
 fi
 
+if [[ -f "$ROOT/Resources/Animations/lionpet_emotions_atlas.png.base64" ]]; then
+  mkdir -p "$ROOT/Resources/Animations"
+  base64 -D -i "$ROOT/Resources/Animations/lionpet_emotions_atlas.png.base64" -o "$ROOT/Resources/Animations/lionpet_emotions_atlas.png"
+fi
+
 if [[ ! -f "$ROOT/Resources/spritesheet.png" ]]; then
   echo "Missing Resources/spritesheet.png. Run: python3 prepare_sprites.py"
   exit 1
