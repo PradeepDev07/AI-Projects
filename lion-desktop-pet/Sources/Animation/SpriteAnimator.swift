@@ -4,11 +4,13 @@ import Foundation
 final class SpriteAnimator {
     private(set) var currentFrame = 0
     private var activeState: CharacterState?
+    private var playbackIndex = 0
     private var elapsed: TimeInterval = 0
 
     func reset(for state: CharacterState) {
         activeState = state
-        currentFrame = 0
+        playbackIndex = 0
+        currentFrame = AnimationLibrary.clip(for: state).frameIndices[0]
         elapsed = 0
     }
 
@@ -24,12 +26,15 @@ final class SpriteAnimator {
 
         while elapsed >= frameDuration {
             elapsed -= frameDuration
-            if currentFrame + 1 < clip.frameCount {
-                currentFrame += 1
+            if playbackIndex + 1 < clip.frameIndices.count {
+                playbackIndex += 1
+                currentFrame = clip.frameIndices[playbackIndex]
             } else if clip.loops {
-                currentFrame = clip.loopStartFrame
+                playbackIndex = clip.loopStartFrame
+                currentFrame = clip.frameIndices[playbackIndex]
             } else {
-                currentFrame = clip.frameCount - 1
+                playbackIndex = clip.frameIndices.count - 1
+                currentFrame = clip.frameIndices[playbackIndex]
                 elapsed = 0
                 break
             }
