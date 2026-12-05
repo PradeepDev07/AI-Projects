@@ -3,6 +3,7 @@ import Foundation
 enum AnimationSheet {
     case original
     case interactions
+    case emotions
 }
 
 struct AnimationClip {
@@ -38,6 +39,10 @@ enum AnimationLibrary {
         case .fall:        return AnimationClip(sheet: .interactions, row: 2, frameCount: 8, framesPerSecond: 12)
         case .dizzy:       return AnimationClip(sheet: .interactions, row: 3, frameCount: 8, framesPerSecond: 6, loops: false)
         case .land:        return AnimationClip(sheet: .interactions, row: 4, frameCount: 8, framesPerSecond: 12, loops: false)
+        case .curious:     return AnimationClip(sheet: .emotions, row: 0, frameCount: 8, framesPerSecond: 6)
+        case .excited:     return AnimationClip(sheet: .emotions, row: 1, frameCount: 8, framesPerSecond: 10)
+        case .pouty:       return AnimationClip(sheet: .emotions, row: 2, frameCount: 8, framesPerSecond: 5)
+        case .startled:    return AnimationClip(sheet: .emotions, row: 3, frameCount: 8, framesPerSecond: 8, loops: false)
         }
     }
 }

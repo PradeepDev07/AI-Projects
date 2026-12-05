@@ -35,6 +35,19 @@ struct AnimationFoundationSmokeTests {
         precondition(landing.sheet == .interactions && landing.row == 4,
                      "Landing must map to interaction row 4")
 
-        print("LionPet animation foundation and interaction atlas tests passed.")
+        let curious = AnimationLibrary.clip(for: .curious)
+        precondition(curious.sheet == .emotions && curious.row == 0 && curious.frameCount == 8,
+                     "Curious must map to emotion row 0")
+        let excited = AnimationLibrary.clip(for: .excited)
+        precondition(excited.sheet == .emotions && excited.row == 1,
+                     "Excited must map to emotion row 1")
+        let pouty = AnimationLibrary.clip(for: .pouty)
+        precondition(pouty.sheet == .emotions && pouty.row == 2,
+                     "Pouty must map to emotion row 2")
+        let startled = AnimationLibrary.clip(for: .startled)
+        precondition(startled.sheet == .emotions && startled.row == 3,
+                     "Startled must map to emotion row 3")
+
+        print("LionPet animation foundation, interaction and emotion atlas tests passed.")
     }
 }

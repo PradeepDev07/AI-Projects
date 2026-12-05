@@ -6,20 +6,8 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 BUILD_DIR="$ROOT/build"
 APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
 
-if [[ -f "$ROOT/Resources/spritesheet.png.base64" ]]; then
-  base64 -D -i "$ROOT/Resources/spritesheet.png.base64" -o "$ROOT/Resources/spritesheet.png"
-fi
-
-if [[ -f "$ROOT/Resources/Animations/lionpet_interaction_atlas.png.base64" ]]; then
-  mkdir -p "$ROOT/Resources/Animations"
-  base64 -D -i "$ROOT/Resources/Animations/lionpet_interaction_atlas.png.base64" -o "$ROOT/Resources/Animations/lionpet_interaction_atlas.png"
-fi
-
-if [[ ! -f "$ROOT/Resources/spritesheet.png" ]]; then
-  echo "Missing Resources/spritesheet.png. Run: python3 prepare_sprites.py"
-  exit 1
-fi
-
+# Artwork is optional during development. The app shows a native lion placeholder
+# until the new transparent sprite sheets are supplied.
 rm -rf "$APP_BUNDLE"
 mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources/Animations"
 
@@ -32,6 +20,9 @@ swiftc -O \
 cp "$ROOT/Resources/spritesheet.png" "$APP_BUNDLE/Contents/Resources/spritesheet.png"
 if [[ -f "$ROOT/Resources/Animations/lionpet_interaction_atlas.png" ]]; then
   cp "$ROOT/Resources/Animations/lionpet_interaction_atlas.png" "$APP_BUNDLE/Contents/Resources/Animations/lionpet_interaction_atlas.png"
+fi
+if [[ -f "$ROOT/Resources/Animations/lionpet_emotions_atlas.png" ]]; then
+  cp "$ROOT/Resources/Animations/lionpet_emotions_atlas.png" "$APP_BUNDLE/Contents/Resources/Animations/lionpet_emotions_atlas.png"
 fi
 
 cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
@@ -49,7 +40,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-echo "Built $APP_BUNDLE"
+echo "Built $APP_BUNDLE (artwork is optional; native placeholder used when sheets are absent)"
 if [[ "${1:-}" != "--no-open" ]]; then
   open "$APP_BUNDLE"
 fi

@@ -21,9 +21,18 @@ final class PetView: NSView {
     private var dragVelocityY: CGFloat = 0
 
     override func draw(_ dirtyRect: NSRect) {
-        guard let context = NSGraphicsContext.current?.cgContext,
-              let image = currentFrame else { return }
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
         context.clear(bounds)
+        guard let image = currentFrame else {
+            let symbol = NSAttributedString(
+                string: "🦁",
+                attributes: [.font: NSFont.systemFont(ofSize: 76)]
+            )
+            let size = symbol.size()
+            symbol.draw(at: NSPoint(x: (bounds.width - size.width) / 2,
+                                    y: (bounds.height - size.height) / 2))
+            return
+        }
         context.interpolationQuality = .none
         context.saveGState()
         if !facingRight {
@@ -76,13 +85,18 @@ final class PetController: NSObject, NSApplicationDelegate {
 
     private let stateMachine = CharacterStateMachine()
     private let animator = SpriteAnimator()
+    private let emotionEngine = EmotionEngine()
+    private var cursorWasNearby = false
+    private var lastMoodReported: PetEmotion = .calm
 
     private var window: NSWindow!
     private var petView: PetView!
     private var statusItem: NSStatusItem!
     private var chaseMenuItem: NSMenuItem!
+    private var moodMenuItem: NSMenuItem!
     private var frames: [[CGImage]] = []
     private var interactionFrames: [[CGImage]] = []
+    private var emotionFrames: [[CGImage]] = []
 
     private var isDragging = false
     private var chaseEnabled = false
@@ -100,11 +114,7 @@ final class PetController: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        guard loadSprites() else {
-            NSLog("LionPet: Could not load Resources/spritesheet.png")
-            NSApp.terminate(nil)
-            return
-        }
+        loadSprites()
 
         let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         posX = screen.midX - petSize / 2
@@ -145,26 +155,49 @@ final class PetController: NSObject, NSApplicationDelegate {
     }
 
     private func loadSprites() -> Bool {
-        guard let url = Bundle.main.url(forResource: "spritesheet", withExtension: "png") else { return false }
-        do {
-            frames = try SpriteSheetLoader.load(url: url, columns: 4, rows: 6)
-            if let interactionURL = Bundle.main.url(forResource: "lionpet_interaction_atlas", withExtension: "png", subdirectory: "Animations") {
+        if let url = Bundle.main.url(forResource: "spritesheet", withExtension: "png") {
+            do {
+                frames = try SpriteSheetLoader.load(url: url, columns: 4, rows: 6)
+            } catch {
+                NSLog("LionPet base sprite invalid; using native placeholder: %@", error.localizedDescription)
+            }
+        } else {
+            NSLog("LionPet: no character artwork installed yet; using native placeholder.")
+        }
+
+        if let interactionURL = Bundle.main.url(forResource: "lionpet_interaction_atlas", withExtension: "png", subdirectory: "Animations") {
+            do {
                 interactionFrames = try SpriteSheetLoader.load(url: interactionURL, columns: 8, rows: 5)
                 NSLog("LionPet: loaded 5 interaction animations.")
-            } else {
-                NSLog("LionPet: interaction atlas missing; carry/fall animations will use safe fallback.")
+            } catch {
+                NSLog("LionPet interaction atlas invalid; using safe fallback: %@", error.localizedDescription)
             }
-            return true
-        } catch {
-            NSLog("LionPet sprite error: %@", error.localizedDescription)
-            return false
+        } else {
+            NSLog("LionPet: interaction atlas missing; carry/fall animations will use safe fallback.")
         }
+
+        if let emotionURL = Bundle.main.url(forResource: "lionpet_emotions_atlas", withExtension: "png", subdirectory: "Animations") {
+            do {
+                emotionFrames = try SpriteSheetLoader.load(url: emotionURL, columns: 8, rows: 4)
+                NSLog("LionPet: loaded 4 emotion animations.")
+            } catch {
+                NSLog("LionPet emotion atlas invalid; using existing sprites: %@", error.localizedDescription)
+            }
+        } else {
+            NSLog("LionPet: emotion atlas missing; mood logic will use original sprites until artwork is supplied.")
+        }
+        return true
     }
 
     private func setupMenuBar() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.title = "🦁"
+        statusItem.button?.toolTip = "LionPet • Calm"
         let menu = NSMenu()
+        moodMenuItem = NSMenuItem(title: "Mood: Calm", action: nil, keyEquivalent: "")
+        moodMenuItem.isEnabled = false
+        menu.addItem(moodMenuItem)
+        menu.addItem(.separator())
         chaseMenuItem = NSMenuItem(title: "Chase Cursor", action: #selector(toggleChase), keyEquivalent: "")
         chaseMenuItem.target = self
         menu.addItem(chaseMenuItem)
@@ -221,6 +254,8 @@ final class PetController: NSObject, NSApplicationDelegate {
         let now = ProcessInfo.processInfo.systemUptime
         let dt = min(max(now - lastTick, 0), 1.0 / 15.0)
         lastTick = now
+        emotionEngine.advance(by: dt)
+        updateDesktopAwareness()
         guard let screen = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame else { return }
 
         if !isDragging {
@@ -275,18 +310,57 @@ final class PetController: NSObject, NSApplicationDelegate {
             }
         }
 
-        let clip = AnimationLibrary.clip(for: state)
-        let frameIndex = animator.advance(state: state, by: dt)
-        let selectedFrames = clip.sheet == .original ? frames : interactionFrames
+        let displayState = state == .idle ? visualState(for: emotionEngine.current) : state
+        let clip = AnimationLibrary.clip(for: displayState)
+        let frameIndex = animator.advance(state: displayState, by: dt)
+        let selectedFrames: [[CGImage]]
+        switch clip.sheet {
+        case .original: selectedFrames = frames
+        case .interactions: selectedFrames = interactionFrames
+        case .emotions: selectedFrames = emotionFrames
+        }
         if selectedFrames.indices.contains(clip.row),
            selectedFrames[clip.row].indices.contains(frameIndex) {
-            petView.facingRight = facingRight
             petView.currentFrame = selectedFrames[clip.row][frameIndex]
-            petView.needsDisplay = true
-        } else if clip.sheet == .interactions {
-            // Missing optional asset: show the original idle frame rather than a blank window.
+        } else if frames.indices.contains(0), frames[0].indices.contains(0) {
             petView.currentFrame = frames[0][0]
-            petView.needsDisplay = true
+        } else {
+            petView.currentFrame = nil
+        }
+        petView.facingRight = facingRight
+        petView.needsDisplay = true
+    }
+
+    private func visualState(for emotion: PetEmotion) -> CharacterState {
+        switch emotion {
+        case .calm: return .idle
+        case .curious: return .curious
+        case .happy: return .happy
+        case .excited: return .excited
+        case .pouty: return .pouty
+        case .sleepy: return .sleep
+        case .startled: return .startled
+        case .dizzy: return .dizzy
+        }
+    }
+
+    private func updateDesktopAwareness() {
+        let mouse = NSEvent.mouseLocation
+        let petCenter = NSPoint(x: posX + petSize / 2, y: posY + petSize / 2)
+        let distance = hypot(mouse.x - petCenter.x, mouse.y - petCenter.y)
+        let isNearby = distance < 230
+        if isNearby && !cursorWasNearby {
+            emotionEngine.cursorEnteredPersonalSpace()
+        } else if !isNearby && cursorWasNearby {
+            emotionEngine.cursorLeftPersonalSpace()
+        }
+        cursorWasNearby = isNearby
+
+        if emotionEngine.current != lastMoodReported {
+            lastMoodReported = emotionEngine.current
+            let moodTitle = "Mood: " + emotionEngine.current.rawValue.capitalized
+            moodMenuItem?.title = moodTitle
+            statusItem?.button?.toolTip = "LionPet • " + emotionEngine.current.rawValue.capitalized
         }
     }
 
@@ -325,6 +399,7 @@ final class PetController: NSObject, NSApplicationDelegate {
     }
 
     private func triggerHappy() {
+        emotionEngine.petTapped()
         velocityX = 0
         transition(to: .happy, duration: 1.6)
     }

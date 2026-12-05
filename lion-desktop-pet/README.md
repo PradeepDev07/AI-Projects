@@ -10,6 +10,8 @@ A native macOS desktop pet built with Swift and AppKit for Apple Silicon.
 - Idle/blink, walk, run, jump, sleep and happy states
 - Optional cursor chasing
 - Click reactions and draggable positioning
+- Cursor-proximity awareness with a testable emotion engine (curious, happy, excited, pouty, sleepy, startled and dizzy)
+- Internal mood, affection, boredom and energy tracking; current mood is exposed in the menu bar menu
 - Menu-bar controls for chase, sleep, jump, reset and quit
 
 ## Architecture
@@ -25,7 +27,7 @@ Sources/
     └── SpriteSheetLoader.swift
 ```
 
-Character state, animation timing and sprite-sheet loading are independent components. New grab, carry, fall, landing and emotion states will be introduced alongside their matching animation assets in later phases.
+Character state, emotion tracking, animation timing and sprite-sheet loading are independent components. Interaction physics and the internal emotion model are implemented independently of artwork. The current build uses fallback sprites for any emotion that does not yet have a dedicated animation atlas.
 
 ## Requirements
 
@@ -63,28 +65,25 @@ This creates and opens `build/LionPet.app`. Use `./build_app.sh --no-open` in CI
 - Drag to reposition it.
 - Use the 🦁 menu-bar item to toggle Chase Cursor, Sleep, Jump, Reset Position or Quit.
 
-## Interaction animation atlas
+## New artwork (currently removed / pending regeneration)
 
-The generated interaction atlas is an 8-column × 5-row PNG (40 × 40 pixels per frame), stored at:
+All previous committed sprite-sheet artwork has been removed from this branch. The application can launch without art and shows a temporary native lion symbol until new transparent PNG sheets are supplied.
 
-`Resources/Animations/lionpet_interaction_atlas.png`
+Generate and install the three new sprite sheets exactly as described in [ANIMATION_ASSET_SPEC.md](ANIMATION_ASSET_SPEC.md):
 
-Rows, in order:
-1. Scruff carry
-2. Body grab
-3. Falling
-4. Dizzy / stunned
-5. Landing
+- `Resources/spritesheet.png` — 4 columns × 6 rows, 128 px cells (512 × 768)
+- `Resources/Animations/lionpet_interaction_atlas.png` — 8 columns × 5 rows, 128 px cells (1024 × 640)
+- `Resources/Animations/lionpet_emotions_atlas.png` — 8 columns × 4 rows, 128 px cells (1024 × 512)
 
-The application loads this atlas when present. The compact PNG is stored in Git as `lionpet_interaction_atlas.png.base64`; the macOS build script decodes it automatically and bundles the PNG. The decoded PNG is ignored by Git to avoid duplicate binary copies.
+Use RGBA PNGs with real transparency. Keep exact filenames, dimensions, frame order and folders. The macOS build does not require any of these files while artwork is being generated.
 
 ## Build status
 
 GitHub Actions compiles the modular Swift sources on a macOS runner and packages a downloadable application artifact. The workflow decodes the committed base sprite sheet and interaction atlas, then compiles and packages the app.
 
-## Planned next phases
+## Remaining program work
 
-1. Scruff/body grab and carry interactions
-2. Gravity, falling, dizzy and landing animation states
-3. Emotion engine and idle-time pouting
-4. Desktop awareness and character progression
+- Multi-display edge cases and movement bounds
+- Configurable behavior (chase, proximity radius, idle frequency and reduced motion)
+- Persist user preferences
+- Final end-to-end QA with the completed transparent sprite sheets
