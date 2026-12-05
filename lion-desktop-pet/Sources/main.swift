@@ -1,15 +1,24 @@
 import AppKit
 
+private enum GrabStyle {
+    case scruff
+    case body
+}
+
 final class PetView: NSView {
     var currentFrame: CGImage?
     var facingRight = true
     var onClick: (() -> Void)?
-    var onDragMove: ((NSPoint) -> Void)?
+    var onGrabStart: ((GrabStyle) -> Void)?
+    var onDragMove: ((NSPoint, CGFloat) -> Void)?
     var onDragEnd: (() -> Void)?
 
     private var mouseDownPoint = NSPoint.zero
     private var windowStartPoint = NSPoint.zero
+    private var lastMousePoint = NSPoint.zero
     private var didDrag = false
+    private var selectedGrabStyle: GrabStyle = .body
+    private var dragVelocityY: CGFloat = 0
 
     override func draw(_ dirtyRect: NSRect) {
         guard let context = NSGraphicsContext.current?.cgContext,
@@ -27,27 +36,43 @@ final class PetView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         mouseDownPoint = NSEvent.mouseLocation
+        lastMousePoint = mouseDownPoint
         windowStartPoint = window?.frame.origin ?? .zero
         didDrag = false
+        let local = convert(event.locationInWindow, from: nil)
+        // The head/neck occupies the upper-right region of the lion's transparent view.
+        selectedGrabStyle = (local.y > bounds.height * 0.54 && local.x > bounds.width * 0.43) ? .scruff : .body
+        dragVelocityY = 0
     }
 
     override func mouseDragged(with event: NSEvent) {
         let point = NSEvent.mouseLocation
         let dx = point.x - mouseDownPoint.x
         let dy = point.y - mouseDownPoint.y
-        if hypot(dx, dy) > 4 { didDrag = true }
-        onDragMove?(NSPoint(x: windowStartPoint.x + dx, y: windowStartPoint.y + dy))
+        if hypot(dx, dy) > 5 && !didDrag {
+            didDrag = true
+            onGrabStart?(selectedGrabStyle)
+        }
+        if didDrag {
+            dragVelocityY = point.y - lastMousePoint.y
+            onDragMove?(NSPoint(x: windowStartPoint.x + dx, y: windowStartPoint.y + dy), dx)
+        }
+        lastMousePoint = point
     }
 
     override func mouseUp(with event: NSEvent) {
-        if didDrag { onDragEnd?() } else { onClick?() }
+        if didDrag {
+            onDragEnd?()
+        } else {
+            onClick?()
+        }
     }
 }
 
 final class PetController: NSObject, NSApplicationDelegate {
-    private let columns = 4
-    private let rows = 6
     private let petSize: CGFloat = 144
+    private let gravity: CGFloat = 1250
+    private let landingDizzyThreshold: CGFloat = 260
 
     private let stateMachine = CharacterStateMachine()
     private let animator = SpriteAnimator()
@@ -57,6 +82,7 @@ final class PetController: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var chaseMenuItem: NSMenuItem!
     private var frames: [[CGImage]] = []
+    private var interactionFrames: [[CGImage]] = []
 
     private var isDragging = false
     private var chaseEnabled = false
@@ -65,7 +91,9 @@ final class PetController: NSObject, NSApplicationDelegate {
     private var posY: CGFloat = 100
     private var velocityX: CGFloat = 0
     private var velocityY: CGFloat = 0
-
+    private var fallStartY: CGFloat = 0
+    private var fallDistance: CGFloat = 0
+    private var fallImpactSpeed: CGFloat = 0
     private var lastTick = ProcessInfo.processInfo.systemUptime
 
     private var state: CharacterState { stateMachine.current }
@@ -84,9 +112,7 @@ final class PetController: NSObject, NSApplicationDelegate {
 
         window = NSWindow(
             contentRect: NSRect(x: posX, y: posY, width: petSize, height: petSize),
-            styleMask: [.borderless],
-            backing: .buffered,
-            defer: false
+            styleMask: [.borderless], backing: .buffered, defer: false
         )
         window.isOpaque = false
         window.backgroundColor = .clear
@@ -97,19 +123,16 @@ final class PetController: NSObject, NSApplicationDelegate {
 
         petView = PetView(frame: NSRect(x: 0, y: 0, width: petSize, height: petSize))
         petView.onClick = { [weak self] in self?.triggerHappy() }
-        petView.onDragMove = { [weak self] origin in
+        petView.onGrabStart = { [weak self] style in self?.beginGrab(style) }
+        petView.onDragMove = { [weak self] origin, dx in
             guard let self else { return }
             self.isDragging = true
-            self.velocityY = 0
             self.posX = origin.x
             self.posY = origin.y
+            self.facingRight = dx >= 0
             self.window.setFrameOrigin(origin)
         }
-        petView.onDragEnd = { [weak self] in
-            guard let self else { return }
-            self.isDragging = false
-            self.transition(to: .idle, duration: 1.5)
-        }
+        petView.onDragEnd = { [weak self] in self?.releaseGrab() }
 
         window.contentView = petView
         window.orderFrontRegardless()
@@ -122,11 +145,15 @@ final class PetController: NSObject, NSApplicationDelegate {
     }
 
     private func loadSprites() -> Bool {
-        guard let url = Bundle.main.url(forResource: "spritesheet", withExtension: "png") else {
-            return false
-        }
+        guard let url = Bundle.main.url(forResource: "spritesheet", withExtension: "png") else { return false }
         do {
-            frames = try SpriteSheetLoader.load(url: url, columns: columns, rows: rows)
+            frames = try SpriteSheetLoader.load(url: url, columns: 4, rows: 6)
+            if let interactionURL = Bundle.main.url(forResource: "lionpet_interaction_atlas", withExtension: "png") {
+                interactionFrames = try SpriteSheetLoader.load(url: interactionURL, columns: 8, rows: 5)
+                NSLog("LionPet: loaded 5 interaction animations.")
+            } else {
+                NSLog("LionPet: interaction atlas missing; carry/fall animations will use safe fallback.")
+            }
             return true
         } catch {
             NSLog("LionPet sprite error: %@", error.localizedDescription)
@@ -138,23 +165,18 @@ final class PetController: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.title = "🦁"
         let menu = NSMenu()
-
         chaseMenuItem = NSMenuItem(title: "Chase Cursor", action: #selector(toggleChase), keyEquivalent: "")
         chaseMenuItem.target = self
         menu.addItem(chaseMenuItem)
-
         let sleepItem = NSMenuItem(title: "Sleep", action: #selector(triggerSleep), keyEquivalent: "")
         sleepItem.target = self
         menu.addItem(sleepItem)
-
         let jumpItem = NSMenuItem(title: "Jump", action: #selector(triggerJump), keyEquivalent: "")
         jumpItem.target = self
         menu.addItem(jumpItem)
-
         let resetItem = NSMenuItem(title: "Reset Position", action: #selector(resetPosition), keyEquivalent: "")
         resetItem.target = self
         menu.addItem(resetItem)
-
         menu.addItem(.separator())
         let quitItem = NSMenuItem(title: "Quit LionPet", action: #selector(quitApp), keyEquivalent: "q")
         quitItem.target = self
@@ -170,6 +192,31 @@ final class PetController: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func beginGrab(_ style: GrabStyle) {
+        chaseEnabled = false
+        chaseMenuItem?.state = .off
+        isDragging = true
+        velocityX = 0
+        velocityY = 0
+        transition(to: style == .scruff ? .scruffCarry : .bodyGrab)
+    }
+
+    private func releaseGrab() {
+        guard isDragging else { return }
+        isDragging = false
+        velocityX = 0
+        fallStartY = posY
+        fallDistance = max(0, posY - (NSScreen.main?.visibleFrame.minY ?? 0))
+        fallImpactSpeed = 0
+        velocityY = 0
+        if fallDistance > 18 {
+            transition(to: .fall)
+        } else {
+            transition(to: .land)
+            stateMachine.setDuration(0.65)
+        }
+    }
+
     private func tick() {
         let now = ProcessInfo.processInfo.systemUptime
         let dt = min(max(now - lastTick, 0), 1.0 / 15.0)
@@ -177,44 +224,70 @@ final class PetController: NSObject, NSApplicationDelegate {
         guard let screen = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame else { return }
 
         if !isDragging {
-            if chaseEnabled && state != .happy && state != .sleep {
+            if state == .fall {
+                velocityY -= gravity * dt
+                posY += velocityY * dt
+                fallImpactSpeed = max(fallImpactSpeed, abs(velocityY))
+                if posY <= screen.minY {
+                    posY = screen.minY
+                    velocityY = 0
+                    fallDistance = max(fallDistance, fallStartY - screen.minY)
+                    transition(to: .land)
+                    stateMachine.setDuration(0.55)
+                }
+                window.setFrameOrigin(NSPoint(x: posX, y: posY))
+            } else if state == .jump {
+                velocityY -= gravity * dt * 0.72
+                posY += velocityY * dt
+                if posY <= screen.minY {
+                    posY = screen.minY
+                    velocityY = 0
+                    transition(to: .land)
+                    stateMachine.setDuration(0.5)
+                }
+                window.setFrameOrigin(NSPoint(x: posX, y: posY))
+            } else if state == .land || state == .dizzy {
+                if stateMachine.advance(by: dt) {
+                    if state == .land && fallDistance >= landingDizzyThreshold {
+                        transition(to: .dizzy, duration: 1.3)
+                    } else {
+                        transition(to: .idle, duration: 1.8)
+                    }
+                }
+            } else if chaseEnabled && state != .happy && state != .sleep {
                 updateChase()
             } else if stateMachine.advance(by: dt) {
                 pickNextState()
             }
 
-            if posY > screen.minY || velocityY > 0 {
-                velocityY -= 0.45
-                posY += velocityY
-                if posY <= screen.minY {
-                    posY = screen.minY
-                    velocityY = 0
-                    if state == .jump {
-                        transition(to: .idle, duration: 1.2)
-                    }
+            if state != .fall && state != .jump && state != .land && state != .dizzy {
+                posX += velocityX * dt * 60
+                if posX < screen.minX {
+                    posX = screen.minX
+                    facingRight = true
+                    velocityX = abs(velocityX)
+                } else if posX > screen.maxX - petSize {
+                    posX = screen.maxX - petSize
+                    facingRight = false
+                    velocityX = -abs(velocityX)
                 }
+                window.setFrameOrigin(NSPoint(x: posX, y: posY))
             }
-
-            posX += velocityX
-            if posX < screen.minX {
-                posX = screen.minX
-                facingRight = true
-                velocityX = abs(velocityX)
-            } else if posX > screen.maxX - petSize {
-                posX = screen.maxX - petSize
-                facingRight = false
-                velocityX = -abs(velocityX)
-            }
-            window.setFrameOrigin(NSPoint(x: posX, y: posY))
         }
 
-        let frameIndex = animator.advance(state: state, by: dt)
         let clip = AnimationLibrary.clip(for: state)
-        guard frames.indices.contains(clip.row),
-              frames[clip.row].indices.contains(frameIndex) else { return }
-        petView.facingRight = facingRight
-        petView.currentFrame = frames[clip.row][frameIndex]
-        petView.needsDisplay = true
+        let frameIndex = animator.advance(state: state, by: dt)
+        let selectedFrames = clip.sheet == .original ? frames : interactionFrames
+        if selectedFrames.indices.contains(clip.row),
+           selectedFrames[clip.row].indices.contains(frameIndex) {
+            petView.facingRight = facingRight
+            petView.currentFrame = selectedFrames[clip.row][frameIndex]
+            petView.needsDisplay = true
+        } else if clip.sheet == .interactions {
+            // Missing optional asset: show the original idle frame rather than a blank window.
+            petView.currentFrame = frames[0][0]
+            petView.needsDisplay = true
+        }
     }
 
     private func updateChase() {
@@ -223,7 +296,7 @@ final class PetController: NSObject, NSApplicationDelegate {
         if abs(difference) > 24 {
             transition(to: .chase, duration: 0.25)
             facingRight = difference > 0
-            velocityX = facingRight ? 3.8 : -3.8
+            velocityX = facingRight ? 150 : -150
         } else {
             velocityX = 0
             transition(to: .idle, duration: 0.5)
@@ -237,11 +310,11 @@ final class PetController: NSObject, NSApplicationDelegate {
             transition(to: .idle, duration: Double.random(in: 2...4.5))
         case 30..<65:
             facingRight = Bool.random()
-            velocityX = facingRight ? 1.5 : -1.5
+            velocityX = facingRight ? 90 : -90
             transition(to: .walk, duration: Double.random(in: 2.5...5.5))
         case 65..<80:
             facingRight = Bool.random()
-            velocityX = facingRight ? 3.4 : -3.4
+            velocityX = facingRight ? 204 : -204
             transition(to: .run, duration: Double.random(in: 1.5...3))
         case 80..<90:
             triggerJump()
@@ -273,8 +346,8 @@ final class PetController: NSObject, NSApplicationDelegate {
     }
 
     @objc private func triggerJump() {
-        velocityY = 9.5
-        velocityX = facingRight ? 2 : -2
+        velocityY = 650
+        velocityX = facingRight ? 120 : -120
         transition(to: .jump, duration: 2)
     }
 
@@ -284,13 +357,12 @@ final class PetController: NSObject, NSApplicationDelegate {
         posY = screen.minY
         velocityX = 0
         velocityY = 0
+        fallDistance = 0
         window.setFrameOrigin(NSPoint(x: posX, y: posY))
         transition(to: .idle, duration: 1.5)
     }
 
-    @objc private func quitApp() {
-        NSApp.terminate(nil)
-    }
+    @objc private func quitApp() { NSApp.terminate(nil) }
 }
 
 let app = NSApplication.shared
