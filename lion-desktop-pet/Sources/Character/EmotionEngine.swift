@@ -92,6 +92,8 @@ final class EmotionEngine {
     func cursorEnteredPersonalSpace() {
         guard !cursorIsNearby else { return }
         cursorIsNearby = true
+        // Notice the cursor, but do not wake or change the mood while asleep.
+        if current == .sleepy { return }
         boredom = max(0, boredom - 0.12)
         happiness = clamp01(happiness + 0.02)
 
@@ -170,11 +172,13 @@ final class EmotionEngine {
         happiness = clamp01(happiness + dt / 240)
         emotionTimeRemaining = 0
 
-        if energy >= restedThreshold {
-            settleMood()
-        } else {
-            current = .sleepy
-        }
+        current = .sleepy
+    }
+
+    /// Called by the controller when the minimum rest time has elapsed and
+    /// energy is high enough to wake naturally.
+    func finishSleeping() {
+        settleMood()
     }
 
     private func awardExperience(_ amount: Int) {
