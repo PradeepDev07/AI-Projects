@@ -22,7 +22,7 @@ struct AnimationClip {
 }
 
 /// Original sheet: 4 columns x 6 rows.
-/// Interaction atlas: 8 columns x 5 rows in this exact order:
+/// Interaction atlas: 8 columns x 5 rows, 40px frames, in this exact order:
 /// scruff carry, body grab, fall, dizzy, landing.
 enum AnimationLibrary {
     static func clip(for state: CharacterState) -> AnimationClip {
