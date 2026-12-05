@@ -11,6 +11,7 @@ Technical output rules:
 - Every frame cell must be exactly the specified dimensions.
 - Exact number of columns and rows. Do not add a title, labels, frame numbers, grid, dividers, gutters, padding, border or watermark.
 - One full character pose centered in every cell, with the full tail, ears and paws inside the cell.
+- Keep at least 4 px of fully transparent safety padding inside every cell edge. No outline, sparkle, motion mark, hand or neighboring character fragment may touch or cross the cell boundary.
 - Keep the character's scale and baseline consistent. Keep enough transparent breathing room so no body part is clipped.
 - Animation order is left-to-right within each row, then top-to-bottom.
 - No camera movement, no perspective changes, no background, no props, no ground plane, no cast shadow.
@@ -136,7 +137,7 @@ ROW 3 — FALLING AND TUMBLING (8 frames)
 6. Continue rotation, body turning back upright.
 7. Near-ground fall pose, paws stretched downward.
 8. Final pre-impact pose, ready for landing.
-The lion must remain fully inside each cell. Do not draw a background, ground or speed-line effects outside the character cell.
+The lion must remain fully inside each cell with at least 4 px of transparent safety padding. Do not draw a background, ground or speed-line effects outside the character cell.
 
 ROW 4 — HIGH-FALL DIZZY / HEAD SPIN (8 frames)
 1. Landing aftermath, dazed eyes.
