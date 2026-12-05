@@ -166,7 +166,7 @@ final class EmotionEngine {
 
         elapsedTime += dt
         energy = clamp01(energy + dt / 100)
-        boredom = max(0, boredom - dt / 300)
+        boredom = max(0, boredom - dt / 180)
         happiness = clamp01(happiness + dt / 240)
         emotionTimeRemaining = 0
 
