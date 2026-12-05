@@ -6,6 +6,10 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 BUILD_DIR="$ROOT/build"
 APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
 
+if [[ -f "$ROOT/Resources/spritesheet.png.base64" ]]; then
+  base64 -D -i "$ROOT/Resources/spritesheet.png.base64" -o "$ROOT/Resources/spritesheet.png"
+fi
+
 if [[ -f "$ROOT/Resources/Animations/lionpet_interaction_atlas.png.base64" ]]; then
   mkdir -p "$ROOT/Resources/Animations"
   base64 -D -i "$ROOT/Resources/Animations/lionpet_interaction_atlas.png.base64" -o "$ROOT/Resources/Animations/lionpet_interaction_atlas.png"
