@@ -54,19 +54,19 @@ jobs:
           fi
 
       - name: Compile macOS app
-        if: hashFiles('lion-desktop-pet/Resources/spritesheet.png') != '' || hashFiles('lion-desktop-pet/Pixel Lion Cub Animation Sprite Sheet.png') != ''
+        if: hashFiles('lion-desktop-pet/Resources/spritesheet.png') != '' || hashFiles('lion-desktop-pet/Resources/spritesheet.png.base64') != '' || hashFiles('lion-desktop-pet/Pixel Lion Cub Animation Sprite Sheet.png') != ''
         run: |
           chmod +x build_app.sh
           ./build_app.sh --no-open
 
       - name: Package application
-        if: hashFiles('lion-desktop-pet/Resources/spritesheet.png') != '' || hashFiles('lion-desktop-pet/Pixel Lion Cub Animation Sprite Sheet.png') != ''
+        if: hashFiles('lion-desktop-pet/Resources/spritesheet.png') != '' || hashFiles('lion-desktop-pet/Resources/spritesheet.png.base64') != '' || hashFiles('lion-desktop-pet/Pixel Lion Cub Animation Sprite Sheet.png') != ''
         run: |
           ditto -c -k --sequesterRsrc --keepParent build/LionPet.app LionPet-macOS-arm64.zip
           shasum -a 256 LionPet-macOS-arm64.zip > LionPet-macOS-arm64.zip.sha256
 
       - name: Upload downloadable app
-        if: hashFiles('lion-desktop-pet/Resources/spritesheet.png') != '' || hashFiles('lion-desktop-pet/Pixel Lion Cub Animation Sprite Sheet.png') != ''
+        if: hashFiles('lion-desktop-pet/Resources/spritesheet.png') != '' || hashFiles('lion-desktop-pet/Resources/spritesheet.png.base64') != '' || hashFiles('lion-desktop-pet/Pixel Lion Cub Animation Sprite Sheet.png') != ''
         uses: actions/upload-artifact@v4
         with:
           name: LionPet-macOS-arm64
