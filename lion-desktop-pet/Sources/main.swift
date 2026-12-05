@@ -273,7 +273,7 @@ final class PetController: NSObject, NSApplicationDelegate {
 
         if let interactionURL = Bundle.main.url(forResource: "lionpet_interaction_atlas", withExtension: "png", subdirectory: "Animations") {
             do {
-                interactionFrames = try SpriteSheetLoader.load(url: interactionURL, columns: 8, rows: 5, edgeInset: 4)
+                interactionFrames = try SpriteSheetLoader.load(url: interactionURL, columns: 8, rows: 5, edgeInset: 3)
                 NSLog("LionPet: loaded 5 interaction animations.")
             } catch {
                 NSLog("LionPet interaction atlas invalid; using safe fallback: %@", error.localizedDescription)
