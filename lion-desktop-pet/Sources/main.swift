@@ -78,11 +78,15 @@ final class PetView: NSView {
         guard bytesPerPixel > 0 else { return }
 
         let alphaOffset: Int
+        let byteOrder = bitmapInfo.intersection(.byteOrderMask)
+        let isLittleEndian = byteOrder == .byteOrder32Little || byteOrder == .byteOrder16Little
         switch alphaInfo {
-        case .first, .premultipliedFirst, .alphaOnly:
-            alphaOffset = 0
+        case .first, .premultipliedFirst:
+            alphaOffset = isLittleEndian ? bytesPerPixel - 1 : 0
         case .last, .premultipliedLast:
-            alphaOffset = bytesPerPixel - 1
+            alphaOffset = isLittleEndian ? 0 : bytesPerPixel - 1
+        case .alphaOnly:
+            alphaOffset = 0
         default:
             // These images have no alpha channel; use normal rectangular hit testing.
             return
