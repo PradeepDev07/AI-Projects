@@ -266,7 +266,8 @@ final class PetController: NSObject, NSApplicationDelegate {
         isDragging = false
         velocityX = 0
         fallStartY = posY
-        fallDistance = max(0, posY - (NSScreen.main?.visibleFrame.minY ?? 0))
+        let floorY = window.screen?.visibleFrame.minY ?? NSScreen.main?.visibleFrame.minY ?? 0
+        fallDistance = max(0, posY - floorY)
         velocityY = 0
         jumpWindupRemaining = 0
         hasLaunchedJump = false
