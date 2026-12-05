@@ -263,7 +263,7 @@ final class PetController: NSObject, NSApplicationDelegate {
     private func loadSprites() -> Bool {
         if let url = Bundle.main.url(forResource: "spritesheet", withExtension: "png") {
             do {
-                frames = try SpriteSheetLoader.load(url: url, columns: 4, rows: 6)
+                frames = try SpriteSheetLoader.load(url: url, columns: 4, rows: 6, edgeInset: 2)
             } catch {
                 NSLog("LionPet base sprite invalid; using native placeholder: %@", error.localizedDescription)
             }
@@ -273,7 +273,7 @@ final class PetController: NSObject, NSApplicationDelegate {
 
         if let interactionURL = Bundle.main.url(forResource: "lionpet_interaction_atlas", withExtension: "png", subdirectory: "Animations") {
             do {
-                interactionFrames = try SpriteSheetLoader.load(url: interactionURL, columns: 8, rows: 5)
+                interactionFrames = try SpriteSheetLoader.load(url: interactionURL, columns: 8, rows: 5, edgeInset: 4)
                 NSLog("LionPet: loaded 5 interaction animations.")
             } catch {
                 NSLog("LionPet interaction atlas invalid; using safe fallback: %@", error.localizedDescription)
@@ -284,7 +284,7 @@ final class PetController: NSObject, NSApplicationDelegate {
 
         if let emotionURL = Bundle.main.url(forResource: "lionpet_emotions_atlas", withExtension: "png", subdirectory: "Animations") {
             do {
-                emotionFrames = try SpriteSheetLoader.load(url: emotionURL, columns: 8, rows: 4)
+                emotionFrames = try SpriteSheetLoader.load(url: emotionURL, columns: 8, rows: 4, edgeInset: 2)
                 NSLog("LionPet: loaded 4 emotion animations.")
             } catch {
                 NSLog("LionPet emotion atlas invalid; using existing sprites: %@", error.localizedDescription)
@@ -391,7 +391,7 @@ final class PetController: NSObject, NSApplicationDelegate {
         let now = ProcessInfo.processInfo.systemUptime
         let dt = min(max(now - lastTick, 0), 1.0 / 30.0)
         lastTick = now
-        if state == .sleep {
+        if state == .sleep || emotionEngine.current == .sleepy {
             emotionEngine.recoverWhileSleeping(by: dt)
         } else {
             emotionEngine.advance(by: dt)
@@ -403,8 +403,29 @@ final class PetController: NSObject, NSApplicationDelegate {
         }
         guard let screen = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame else { return }
 
+        if !isDragging,
+           state != .sleep,
+           emotionEngine.current == .sleepy,
+           state != .fall,
+           state != .jump,
+           state != .land,
+           state != .dizzy,
+           state != .scruffCarry,
+           state != .bodyGrab,
+           state != .windowHop {
+            startSleeping(for: 18)
+        }
+
         if !isDragging {
-            if state == .fall {
+            if state == .sleep {
+                // Sleep is a resting state, not a short random animation.
+                // Minimum sleep time must pass, and low energy can extend the nap.
+                _ = stateMachine.advance(by: dt)
+                if stateMachine.timeRemaining <= 0 && emotionEngine.energy >= 0.80 {
+                    velocityX = 0
+                    transition(to: .idle, duration: 1.8)
+                }
+            } else if state == .fall {
                 velocityY -= gravity * dt
                 posY += velocityY * dt
                 if posY <= screen.minY {
@@ -690,8 +711,8 @@ final class PetController: NSObject, NSApplicationDelegate {
             if now >= nextAutomaticSleepAllowedAt {
                 // Give the pet a proper rest and avoid immediately repeating
                 // the sit-down / sleep / wake transition after a short nap.
-                nextAutomaticSleepAllowedAt = now + 75
-                transition(to: .sleep, duration: Double.random(in: 14...20))
+                nextAutomaticSleepAllowedAt = now + 120
+                startSleeping(for: Double.random(in: 24...34))
             } else {
                 transition(to: .idle, duration: Double.random(in: 1.8...3.0))
             }
@@ -754,16 +775,22 @@ final class PetController: NSObject, NSApplicationDelegate {
         }
     }
 
-    @objc private func triggerSleep() {
+    private func startSleeping(for minimumDuration: TimeInterval) {
         chaseEnabled = false
-        chaseMenuItem.state = .off
+        chaseMenuItem?.state = .off
         velocityX = 0
         velocityY = 0
         jumpWindupRemaining = 0
         hasLaunchedJump = false
         windowHopStart = nil
         windowHopEnd = nil
-        transition(to: .sleep, duration: 15)
+        emotionEngine.beginSleeping()
+        transition(to: .sleep, duration: max(1, minimumDuration))
+    }
+
+    @objc private func triggerSleep() {
+        guard !isDragging else { return }
+        startSleeping(for: 18)
     }
 
     @objc private func triggerJump() {
