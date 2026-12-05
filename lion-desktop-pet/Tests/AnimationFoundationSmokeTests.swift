@@ -107,6 +107,16 @@ struct AnimationFoundationSmokeTests {
                      "Jump animation must hold its final descent frame")
         let sleepClip = AnimationLibrary.clip(for: .sleep)
         precondition(sleepClip.loops, "Sleep breathing animation must loop")
+        let wakeClip = AnimationLibrary.clip(for: .wake)
+        precondition(wakeClip.frameIndices == [3, 2, 1, 0] && !wakeClip.loops,
+                     "Wake-up must reverse the sleeping row exactly once")
+        let wakeAnimator = SpriteAnimator()
+        precondition(wakeAnimator.advance(state: .wake, by: 0) == 3,
+                     "Wake-up must start from the final sleeping pose")
+        precondition(wakeAnimator.advance(state: .wake, by: 1.0 / wakeClip.framesPerSecond + 0.01) == 2,
+                     "Wake-up must reverse the breathing frame order")
+        precondition(wakeAnimator.advance(state: .wake, by: 10) == 0,
+                     "Wake-up must finish in the curled pose and hold")
         let happyClip = AnimationLibrary.clip(for: .happy)
         precondition(!happyClip.loops, "Happy reaction must not loop its bounce repeatedly")
         print("LionPet animation foundation, interaction and emotion atlas tests passed.")
