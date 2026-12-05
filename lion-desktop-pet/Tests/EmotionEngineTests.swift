@@ -22,6 +22,11 @@ struct EmotionEngineTests {
         engine.petReleased(afterFallDistance: 450)
         precondition(engine.current == .dizzy, "A high fall should make the pet dizzy")
 
+        let gentleRelease = EmotionEngine()
+        gentleRelease.petReleased(afterFallDistance: 300)
+        precondition(gentleRelease.current == .curious,
+                     "A moderate lift should not trigger an exaggerated dizzy reaction")
+
         let ignored = EmotionEngine()
         for _ in 0..<10 {
             ignored.petWasIgnored()
