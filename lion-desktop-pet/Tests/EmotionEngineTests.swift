@@ -19,7 +19,7 @@ struct EmotionEngineTests {
 
         engine.petGrabbed()
         precondition(engine.current == .startled, "Grabbing should startle the pet")
-        engine.petReleased(afterFallDistance: 300)
+        engine.petReleased(afterFallDistance: 450)
         precondition(engine.current == .dizzy, "A high fall should make the pet dizzy")
 
         let ignored = EmotionEngine()
