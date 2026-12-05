@@ -172,6 +172,8 @@ final class PetController: NSObject, NSApplicationDelegate {
     private let emotionEngine = EmotionEngine()
     private var cursorWasNearby = false
     private var lastMoodReported: PetEmotion = .calm
+    private var lastObservedLevel = 1
+    private var levelUpCelebrationPending = false
 
     private var window: NSWindow!
     private var petView: PetView!
@@ -182,6 +184,7 @@ final class PetController: NSObject, NSApplicationDelegate {
     private var frames: [[CGImage]] = []
     private var interactionFrames: [[CGImage]] = []
     private var emotionFrames: [[CGImage]] = []
+    private var rewardFrames: [[CGImage]] = []
 
     private var isDragging = false
     private var chaseEnabled = false
@@ -253,6 +256,7 @@ final class PetController: NSObject, NSApplicationDelegate {
         window.contentView = petView
         window.orderFrontRegardless()
         personalityDashboard = PersonalityDashboard()
+        lastObservedLevel = emotionEngine.level
         setupMenuBar()
         transition(to: .idle, duration: 2)
 
@@ -293,6 +297,17 @@ final class PetController: NSObject, NSApplicationDelegate {
         } else {
             NSLog("LionPet: emotion atlas missing; mood logic will use original sprites until artwork is supplied.")
         }
+
+        if let rewardURL = Bundle.main.url(forResource: "lionpet_rewards_atlas", withExtension: "png", subdirectory: "Animations") {
+            do {
+                rewardFrames = try SpriteSheetLoader.load(url: rewardURL, columns: 8, rows: 4, edgeInset: 2)
+                NSLog("LionPet: loaded 4 reward and progression animations.")
+            } catch {
+                NSLog("LionPet reward atlas invalid; existing emotion animations will be used: %@", error.localizedDescription)
+            }
+        } else {
+            NSLog("LionPet reward atlas missing; reward animations will use safe emotion fallbacks.")
+        }
         return true
     }
 
@@ -307,6 +322,25 @@ final class PetController: NSObject, NSApplicationDelegate {
         let personalityItem = NSMenuItem(title: "Personality & Levels…", action: #selector(showPersonality), keyEquivalent: "p")
         personalityItem.target = self
         menu.addItem(personalityItem)
+
+        let careMenu = NSMenu()
+        for food in PetFood.allCases {
+            let item = NSMenuItem(
+                title: "Feed \(food.title) (\(food.goldCost) gold)",
+                action: #selector(feedPet(_:)),
+                keyEquivalent: ""
+            )
+            item.target = self
+            item.representedObject = food.rawValue
+            careMenu.addItem(item)
+        }
+        careMenu.addItem(.separator())
+        let goldGiftItem = NSMenuItem(title: "Give Gold Gift (20 gold)", action: #selector(giveGoldGift), keyEquivalent: "")
+        goldGiftItem.target = self
+        careMenu.addItem(goldGiftItem)
+        let careItem = NSMenuItem(title: "Care & Rewards", action: nil, keyEquivalent: "")
+        careItem.submenu = careMenu
+        menu.addItem(careItem)
         menu.addItem(.separator())
         chaseMenuItem = NSMenuItem(title: "Chase Cursor", action: #selector(toggleChase), keyEquivalent: "")
         chaseMenuItem.target = self
@@ -341,7 +375,7 @@ final class PetController: NSObject, NSApplicationDelegate {
 
     /// Keeps the state timer in sync with a non-looping sprite clip.
     private func transitionToOneShot(_ next: CharacterState, extraHold: TimeInterval = 0.12) {
-        let clip = AnimationLibrary.clip(for: next)
+        let clip = AnimationLibrary.clip(for: next, hasRewardsAtlas: !rewardFrames.isEmpty)
         transition(to: next, duration: clip.playbackDuration + max(0, extraHold))
     }
 
@@ -404,6 +438,13 @@ final class PetController: NSObject, NSApplicationDelegate {
             refreshWindowBuddyTarget(now: now)
         }
         guard let screen = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame else { return }
+
+        if levelUpCelebrationPending,
+           !isDragging,
+           ![.sleep, .wake, .fall, .land, .jump, .dizzy, .scruffCarry, .bodyGrab, .windowHop].contains(state) {
+            levelUpCelebrationPending = false
+            transitionToOneShot(emotionEngine.level >= 5 ? .levelUp : .excited, extraHold: 0.35)
+        }
 
         if !isDragging,
            state != .sleep,
@@ -499,13 +540,16 @@ final class PetController: NSObject, NSApplicationDelegate {
         }
 
         let displayState = state == .idle ? visualState(for: emotionEngine.current) : state
-        let clip = AnimationLibrary.clip(for: displayState)
-        let frameIndex = animator.advance(state: displayState, by: dt)
+        let isRewardState = [.eat, .goldGift, .levelUp, .heartBurst].contains(displayState)
+        let renderedState = isRewardState && rewardFrames.isEmpty ? .excited : displayState
+        let clip = AnimationLibrary.clip(for: renderedState, hasRewardsAtlas: !rewardFrames.isEmpty)
+        let frameIndex = animator.advance(state: renderedState, by: dt)
         let selectedFrames: [[CGImage]]
         switch clip.sheet {
         case .original: selectedFrames = frames
         case .interactions: selectedFrames = interactionFrames
         case .emotions: selectedFrames = emotionFrames
+        case .rewards: selectedFrames = rewardFrames
         }
         if selectedFrames.indices.contains(clip.row),
            selectedFrames[clip.row].indices.contains(frameIndex) {
@@ -551,6 +595,10 @@ final class PetController: NSObject, NSApplicationDelegate {
             emotionEngine.cursorLeftPersonalSpace()
         }
 
+        if emotionEngine.level > lastObservedLevel {
+            lastObservedLevel = emotionEngine.level
+            levelUpCelebrationPending = true
+        }
         personalityDashboard?.update(emotionEngine.snapshot())
         if emotionEngine.current != lastMoodReported {
             lastMoodReported = emotionEngine.current
@@ -761,9 +809,32 @@ final class PetController: NSObject, NSApplicationDelegate {
     }
 
     private func triggerHappy() {
-        emotionEngine.petTapped()
+        guard emotionEngine.petTapped() else { return }
         velocityX = 0
-        transitionToOneShot(.happy, extraHold: 0.25)
+        let reaction: CharacterState = emotionEngine.level >= 7 && emotionEngine.affection >= 0.95
+            ? .heartBurst
+            : .happy
+        transitionToOneShot(reaction, extraHold: 0.25)
+    }
+
+    @objc private func feedPet(_ sender: NSMenuItem) {
+        guard let rawValue = sender.representedObject as? String,
+              let food = PetFood(rawValue: rawValue),
+              emotionEngine.feed(food) else {
+            NSSound.beep()
+            return
+        }
+        velocityX = 0
+        transitionToOneShot(emotionEngine.level >= 2 ? .eat : .happy, extraHold: 0.25)
+    }
+
+    @objc private func giveGoldGift() {
+        guard emotionEngine.giveGoldGift() else {
+            NSSound.beep()
+            return
+        }
+        velocityX = 0
+        transitionToOneShot(emotionEngine.level >= 3 ? .goldGift : .excited, extraHold: 0.3)
     }
 
     private func clampHorizontalPosition(to screen: NSRect) {
