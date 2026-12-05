@@ -1,6 +1,6 @@
 # LionPet — New Animation Asset Generation Guide
 
-Generate three independent transparent PNG sprite sheets. The program is being kept asset-independent until the new art is ready. The app currently draws a temporary native lion symbol when no artwork is installed.
+Generate four independent transparent PNG sprite sheets. The reward sheet is an optional fourth atlas for level-based care and celebration animations. The program is being kept asset-independent until the new art is ready. The app currently draws a temporary native lion symbol when no artwork is installed.
 
 ## Global art direction — paste into every generation prompt
 
