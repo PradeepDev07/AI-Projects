@@ -1,22 +1,22 @@
 import React from "react";
-import {AbsoluteFill, interpolate, Sequence, useCurrentFrame} from "remotion";
+import {AbsoluteFill, Audio, interpolate, Sequence, staticFile, useCurrentFrame} from "remotion";
 
 const BG="#070B18", BLUE="#48C8FF", PURPLE="#A78BFA", GREEN="#62E6B5", WHITE="#F4F7FF", MUTED="#9AA9C5";
 type Chapter={title:string;kicker:string;body:string;visual:string};
 const chapters:Chapter[]=[
-{title:"HOW DOES THE INTERNET WORK?",kicker:"A 10-MINUTE JOURNEY",body:"Every tap starts a journey through a planet-sized network.",visual:"globe"},
-{title:"A NETWORK OF NETWORKS",kicker:"01 · THE INTERNET",body:"The internet is not one giant computer. It is millions of connected private, public, academic and business networks that agree on shared communication rules.",visual:"network"},
-{title:"YOUR DEVICE NEEDS AN ADDRESS",kicker:"02 · IP ADDRESSES",body:"An IP address identifies an endpoint on a network so data can be delivered to the right destination. Routers use these addresses to move packets between networks.",visual:"ip"},
-{title:"DNS IS THE INTERNET'S CONTACTS",kicker:"03 · DOMAIN NAME SYSTEM",body:"People remember names like example.com. Computers route traffic using IP addresses. DNS looks up the address associated with a domain name.",visual:"dns"},
-{title:"A SECURE CONNECTION",kicker:"04 · TCP + HTTPS",body:"TCP can establish a reliable connection and keep data ordered. HTTPS uses TLS to encrypt traffic and authenticate the server, helping protect information in transit.",visual:"tls"},
-{title:"DATA TRAVELS IN PACKETS",kicker:"05 · ROUTERS",body:"A message is split into smaller packets. Each packet carries addressing information. Routers forward packets hop by hop; different packets can take different routes.",visual:"packets"},
-{title:"THE SERVER ANSWERS",kicker:"06 · DATA CENTERS",body:"A server is a computer running software that responds to requests. It may fetch data from memory, a database, or another service before sending a response.",visual:"server"},
-{title:"THE WEB: REQUEST → RESPONSE",kicker:"07 · HTTP",body:"Your browser sends an HTTP request for a resource. The server replies with a status code, headers and often a body containing HTML, JSON, an image or other data.",visual:"http"},
-{title:"WHY VIDEO DOESN'T COME FROM ONE PLACE",kicker:"08 · STREAMING + CDN",body:"Video platforms encode multiple quality levels and deliver small segments. A nearby content delivery network cache can serve popular content faster and reduce long-distance traffic.",visual:"cdn"},
-{title:"WI-FI IS NOT THE INTERNET",kicker:"09 · ACCESS NETWORKS",body:"Wi-Fi connects your device to a local router. Fibre, cable or mobile networks connect that router or phone to an internet service provider and onward to other networks.",visual:"wifi"},
-{title:"ONE TAP. MANY NETWORKS.",kicker:"10 · THE COMPLETE JOURNEY",body:"Tap a link → DNS finds an address → your device connects securely → packets cross routers → a server responds → your browser assembles the result. That's the internet at work.",visual:"journey"}
+{title:"HOW DOES THE INTERNET WORK?",kicker:"A 30-MINUTE JOURNEY",body:"Every tap starts a journey through a planet-sized network. Follow the data, one step at a time.",visual:"globe"},
+{title:"A NETWORK OF NETWORKS",kicker:"01 · THE INTERNET",body:"The internet connects home, business, university, mobile and cloud networks through shared standards and physical infrastructure.",visual:"network"},
+{title:"YOUR DEVICE NEEDS AN ADDRESS",kicker:"02 · IP ADDRESSES",body:"IP addressing gives packets a destination. Explore IPv4, IPv6, private networks, public addresses and network address translation.",visual:"ip"},
+{title:"DNS IS THE INTERNET'S CONTACTS",kicker:"03 · DOMAIN NAME SYSTEM",body:"DNS resolves memorable domain names into records that help clients locate services. Caching makes repeat lookups faster.",visual:"dns"},
+{title:"A SECURE CONNECTION",kicker:"04 · TCP, QUIC + HTTPS",body:"Transport protocols move data between applications. TLS helps authenticate servers and encrypts web traffic in transit.",visual:"tls"},
+{title:"DATA TRAVELS IN PACKETS",kicker:"05 · ROUTERS + ROUTING",body:"Packets cross multiple links and routers. Routing tables, next hops, peering and congestion shape their journey.",visual:"packets"},
+{title:"THE SERVER ANSWERS",kicker:"06 · SERVERS + CLOUD",body:"Applications run across servers, storage, databases, load balancers and data centres to respond to requests.",visual:"server"},
+{title:"THE WEB: REQUEST → RESPONSE",kicker:"07 · HTTP IN PRACTICE",body:"Browsers use HTTP methods, headers, status codes, cookies and caching to exchange resources with web servers.",visual:"http"},
+{title:"WHY VIDEO USES CDNS",kicker:"08 · STREAMING + EDGE",body:"Adaptive bitrate streaming, segmented media and content delivery networks help video reach viewers efficiently.",visual:"cdn"},
+{title:"WI-FI IS NOT THE INTERNET",kicker:"09 · ACCESS NETWORKS",body:"Wi-Fi, Ethernet and mobile radio connect devices to access networks. Internet service providers carry traffic onward.",visual:"wifi"},
+{title:"ONE TAP. MANY NETWORKS.",kicker:"10 · THE COMPLETE JOURNEY",body:"DNS, connection setup, encryption, routing, application processing and browser rendering work together in a fraction of a second.",visual:"journey"}
 ];
-const secs=[45,60,60,60,60,60,60,60,60,45,30], lens=secs.map(s=>s*30), starts=lens.map((_,i)=>lens.slice(0,i).reduce((a,b)=>a+b,0));
+const secs=[150,165,165,165,165,165,165,165,165,165,165], lens=secs.map(s=>s*30), starts=lens.map((_,i)=>lens.slice(0,i).reduce((a,b)=>a+b,0));
 const panel:React.CSSProperties={padding:"28px 30px",border:"2px solid #34506f",borderRadius:20,background:"linear-gradient(145deg,#14213b,#0d1428)",color:WHITE,fontSize:25,textAlign:"center",fontWeight:700};
 const Visual:React.FC<{kind:string}>=({kind})=>{
  const f=useCurrentFrame();
@@ -42,4 +42,7 @@ const Scene:React.FC<{item:Chapter;index:number;duration:number}>=({item,index,d
  <div style={{height:7,background:"#1C2B45",borderRadius:8,overflow:"hidden"}}><div style={{height:"100%",width:`${Math.min(100,f/duration*100)}%`,background:`linear-gradient(90deg,${BLUE},${PURPLE})`}}/></div>
  </AbsoluteFill>;
 };
-export const InternetExplainer:React.FC=()=> <AbsoluteFill style={{background:BG}}>{chapters.map((item,i)=><Sequence key={item.kicker} from={starts[i]} durationInFrames={lens[i]}><Scene item={item} index={i} duration={lens[i]}/></Sequence>)}</AbsoluteFill>;
+export const InternetExplainer:React.FC=()=> <AbsoluteFill style={{background:BG}}>
+ <Audio src={staticFile("voiceover.wav")} volume={1}/>
+ {chapters.map((item,i)=><Sequence key={item.kicker} from={starts[i]} durationInFrames={lens[i]}><Scene item={item} index={i} duration={lens[i]}/></Sequence>)}
+ </AbsoluteFill>;
