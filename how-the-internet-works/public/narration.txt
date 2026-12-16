@@ -1,0 +1,34 @@
+HOW DOES THE INTERNET WORK? — NARRATION SCRIPT
+
+INTRO
+Every time you open a website, send a message, or watch a video, your device sends information across a worldwide system of connected networks, finds another computer, exchanges data, and turns that data into the page or video you see. It can happen in a fraction of a second. Let's follow one simple action: tapping a link.
+
+01 — A NETWORK OF NETWORKS
+The internet is not one satellite, building, or enormous computer. It is a network of networks. Homes, offices, universities, mobile operators and cloud companies operate their own networks. These networks connect through routers, fibre-optic cables, internet exchanges and other links. They use common standards so devices made by different companies can communicate. The web is one service that uses the internet. Email, online games, video calls and file transfers are other services.
+
+02 — IP ADDRESSES
+For data to reach the right destination, networks need addresses. An Internet Protocol address identifies a network interface. IPv4 addresses look like four numbers separated by dots. IPv6 addresses use longer hexadecimal notation. Your device may receive a private address inside your home network, while your router uses a public address to communicate with the wider internet. Address translation may let many devices share one public IPv4 address. An IP address helps networks move packets toward the correct destination.
+
+03 — DNS
+People prefer names. We type a domain such as example.com instead of memorising a numeric address. The Domain Name System, or DNS, translates domain names into records that computers can use. Your device may first check its local cache. If it does not know the answer, it asks a DNS resolver, often provided by your internet provider or another DNS service. The resolver can contact other DNS servers until it finds the answer. It returns the result, which can be cached for a period of time. DNS is like the internet's contacts list: it helps your device find where a service lives.
+
+04 — TCP AND HTTPS
+Your device needs to communicate with the destination. Many web connections use TCP, which provides an ordered, reliable byte stream. TCP normally begins with a handshake. Modern web traffic can also use QUIC over UDP. When the address begins with HTTPS, the connection is protected using TLS. TLS helps authenticate the server and encrypt data while it travels across networks. Encryption makes it much harder for someone on the path to read or secretly modify the contents. It does not mean every website is trustworthy, so check the domain and be careful with suspicious links.
+
+05 — PACKETS AND ROUTERS
+A large message is usually carried in smaller units called packets. Packets contain payload data and headers with information such as source and destination addresses. Your device sends packets to the local router. That router checks the destination and forwards them to the next network. Other routers repeat the process. This is packet switching. Different packets can take different paths depending on network conditions and routing decisions. At the destination, the receiving system processes the packets. Reliable protocols can detect missing data and arrange retransmission.
+
+06 — SERVERS AND DATA CENTERS
+The destination is often a server: a computer running software that waits for requests. Popular services run on fleets of servers in data centres around the world. A request might reach a load balancer, which chooses a healthy server. The application may read information from a database, retrieve a file from storage, or call another service. Then it prepares a response. A server is not necessarily a special kind of machine; it is a role performed by software running on a computer.
+
+07 — HTTP REQUEST AND RESPONSE
+For websites, browsers and servers commonly communicate using HTTP. Your browser sends a request that includes a method, a path, headers and sometimes a body. GET commonly asks to retrieve something. POST commonly submits data. The server replies with a status code, headers and possibly a response body. Status 200 means success; 404 means the requested resource was not found; 500 indicates a server-side error. The browser processes the response. It may parse HTML, download CSS and JavaScript, request images, and run code to build the page you interact with.
+
+08 — VIDEO STREAMING AND CDNS
+A video platform usually does not send one enormous video file from one distant computer. It can encode the video at several resolutions and bitrates, then divide it into small segments. Your player requests segments as needed and adjusts quality based on your connection and device. A Content Delivery Network stores copies of popular content in locations closer to viewers. A nearby cache can deliver a segment without going all the way back to the origin server. This reduces delay and helps services handle huge audiences. Buffering keeps some data ready so playback can continue if the connection briefly slows down.
+
+09 — WI-FI, MOBILE DATA AND ISPS
+Wi-Fi is not the internet. Wi-Fi is a wireless connection between your device and a nearby access point, usually your router. That router connects to your internet service provider through fibre, cable, fixed wireless or another access technology. On a phone, mobile data connects through a cellular network operated by a mobile provider. The provider carries traffic onward to other networks. Packets travel through a chain of networks until they reach the destination.
+
+10 — THE COMPLETE JOURNEY
+You tap a link. Your device checks DNS to find an IP address. It establishes a connection and, for HTTPS, negotiates encrypted communication. Your browser sends a request. Packets travel through your router, your provider and other networks. A server receives the request, does its work and sends a response. Your browser assembles the content and displays it. The internet feels like magic, but it is the result of open standards, engineering, cables, radio links, routers, servers and millions of computers cooperating.
