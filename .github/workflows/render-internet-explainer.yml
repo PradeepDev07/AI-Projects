@@ -14,7 +14,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: how-the-internet-works
@@ -25,18 +25,32 @@ jobs:
         name: Setup Node.js
         with:
           node-version: 20
-          cache: npm
-          cache-dependency-path: how-the-internet-works/package.json
-      - name: Install dependencies
+      - uses: actions/setup-python@v5
+        name: Setup Python for free TTS
+        with:
+          python-version: "3.11"
+      - name: Install Piper TTS
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install piper-tts
+      - name: Download free female English voice
+        run: |
+          mkdir -p public/voices
+          curl -fL --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx" -o public/voices/en_US-amy-medium.onnx
+          curl -fL --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx.json" -o public/voices/en_US-amy-medium.onnx.json
+      - name: Generate female narration (Piper, local and free)
+        run: |
+          piper --model public/voices/en_US-amy-medium.onnx --config public/voices/en_US-amy-medium.onnx.json --output_file public/voiceover.wav < public/narration.txt
+      - name: Install JavaScript dependencies
         run: npm install
       - name: Type check
         run: npm run typecheck
-      - name: Render MP4
+      - name: Render 30-minute MP4 with narration
         run: npm run render
       - name: Upload video artifact
         uses: actions/upload-artifact@v4
         with:
-          name: internet-explainer-mp4
+          name: internet-explainer-30min-female-narrated
           path: how-the-internet-works/out/internet-explainer.mp4
           if-no-files-found: error
           retention-days: 14
